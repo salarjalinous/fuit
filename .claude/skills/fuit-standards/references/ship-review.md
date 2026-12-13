@@ -4,7 +4,7 @@ Run by `chief-of-staff` before any store submission, any public build (TestFligh
 
 ## 1. Engineering (engineering-lead, release-engineer)
 - [ ] CI green on the release commit: `app`, `seed`, `db`, `agents` jobs.
-- [ ] Release build installed on a real iPhone and a real Android device; capture, map, profile, and streaks walked end to end.
+- [ ] Release build installed on a real iPhone (and an Android device once Android is in scope); capture, map, profile, and streaks walked end to end.
 - [ ] Crash-free on a 30-minute walk test with location on; no ANRs.
 - [ ] Offline and no-permission states tested: location denied, camera denied, no network.
 - [ ] Version and build numbers bumped; bundle ID matches the approved value.

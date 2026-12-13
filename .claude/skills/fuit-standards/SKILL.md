@@ -14,7 +14,7 @@ Apply these to every Fuit task. They are decisions already made; do not relitiga
 
 ## The product in one paragraph
 
-Fuit is a location-based discovery game for real art in the physical world. A user photographs a work with location on; the app checks the image matches a known work and that the device is where the work is known to be, then stamps the capture "[username] fuit hic, [date], [place]." Launch city: New York. Target: **live in the App Store and Google Play on January 14, 2027.** Founder: Salar (solo, orchestrating AI agents). Repo: `salarjalinous/fuit`. Read `README.md`, `AGENTS.md`, `app/AGENTS.md`, and `docs/decisions.md` before changing anything.
+Fuit is a location-based discovery game for real art in the physical world. A user photographs a work with location on; the app checks the image matches a known work and that the device is where the work is known to be, then stamps the capture "[username] fuit hic, [date], [place]." Launch city: New York. Target: **live in the iOS App Store on January 14, 2027.** Android (Google Play) follows after launch; keep the code cross-platform. Founder: Salar (solo, orchestrating AI agents). Repo: `salarjalinous/fuit`. Read `README.md`, `AGENTS.md`, `app/AGENTS.md`, and `docs/decisions.md` before changing anything.
 
 | Internal name | Feature | MVP? |
 | --- | --- | --- |
@@ -89,4 +89,4 @@ Next: <agent that should review or continue>
 
 ## Schedule anchors
 
-Dec 20 map with seeded works on a phone. Dec 28 Google Play closed test starts (12 testers for 14 days, required for new personal developer accounts). Dec 29 end-to-end capture on TestFlight. **Jan 5 feature freeze and store submission.** Jan 14 launch. First cut if behind: Theatrum to v1.1. Check `docs/decisions.md` and project memory for the latest; these dates may have moved.
+Dec 20 map with seeded works on a phone. Dec 29 end-to-end capture on TestFlight. **Jan 5 feature freeze and App Store submission.** Jan 14 iOS launch. Android after launch (a new personal Play account needs a 14-day closed test with 12 testers first). First cut if behind: Theatrum to v1.1. Check `docs/decisions.md` and project memory for the latest; these dates may have moved.

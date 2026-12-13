@@ -5,7 +5,7 @@ Owner agents keep their rows current. The chief of staff reviews this list weekl
 | # | Risk | L x I | Owner | Mitigation |
 | --- | --- | --- | --- | --- |
 | 1 | App Store rejection for vague location or camera purpose strings, missing account deletion, or missing Sign in with Apple | M x H | platform-policy-reviewer | Pre-submission audit against current guidelines; submit by Jan 5 to leave two review cycles |
-| 2 | Google Play production access delayed: new personal accounts need a closed test with 12 testers for 14 days | H x H | release-engineer | Start closed test by Dec 28; recruit testers early (growth-lead) |
+| 2 | TestFlight external review or holiday-season App Review delays eat the buffer before Jan 14 | M x H | release-engineer | External TestFlight by Dec 29; submit by Jan 5; Android (and its 14-day Play closed test) deliberately after launch |
 | 3 | Rejection or later takedown over user-generated content (public Theatrum, usernames) without report, block, and filtering | M x H | trust-safety-moderator | Report and block on every user-visible item; keep exhibits private by default at launch |
 | 4 | Location data collected or retained beyond what the policy and store labels say | M x H | privacy-engineer | Single data map drives policy, Apple label, Play form; tests enforce coarsening and retention |
 | 5 | Children under 13 use the app (COPPA) or capture photos of children | M x H | privacy-counsel | Decide age gate and rating; no face recognition; photos private by default |
