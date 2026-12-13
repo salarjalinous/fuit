@@ -1,6 +1,6 @@
 # Spec: local art events feed ("On now")
 
-Status: scope decided 2026-12-13 (slim v1, gated on Jan 2); data model still proposed. Owner: Salar. Related: `docs/PRD.md` (product), `docs/decisions.md` (2026-12-13 entry "Events feed: slim v1 gated on Jan 2").
+Status: approved 2026-12-13. Scope: slim v1, gated on Jan 2. Data model (section 5) approved by Salar as written. Owner: Salar. Related: `docs/PRD.md` (product), `docs/decisions.md` (2026-12-13 entry "Events feed: slim v1 gated on Jan 2").
 
 Working name in the app: **On now**. Internal name suggestion: **Hic et nunc** ("here and now"), the present-tense partner to "fuit hic". Both are placeholders for Salar.
 
@@ -80,7 +80,7 @@ Ruled out:
 
 Cost estimate for NYC (Claude Haiku 5.5 for extraction at batch prices, Claude web search for discovery): about 50 searches and 300 page extractions per night is roughly $0.50 for search plus under $0.50 for tokens, so **about $30 per month**. Ticketmaster and NYC Open Data are free. Prices checked 2026-12-13 on Anthropic's pricing page; re-check before enabling.
 
-## 5. Data model (proposed, needs founder sign-off as a data model change)
+## 5. Data model (approved by Salar 2026-12-13)
 
 New migration `supabase/migrations/<ts>_events.sql`. Reuses `venues`; adds a `gallery` and `other_cultural` value to `venue_kind` and a nullable `website` and `city` column.
 
@@ -214,7 +214,7 @@ Parallel groups can run at the same time. Each task ships with tests and passes 
 
 | # | Task | Owner agent | Inputs | Outputs and files | Depends on | Parallel group |
 | --- | --- | --- | --- | --- | --- | --- |
-| E1 | Events schema, RLS, `events_near`, expire function | backend-engineer | This spec section 5, 10 | `supabase/migrations/*_events.sql`, `supabase/tests/events_test.sql` | Founder sign-off on data model | 1 |
+| E1 | Events schema, RLS, `events_near`, expire function | backend-engineer | This spec section 5, 10 | `supabase/migrations/*_events.sql`, `supabase/tests/events_test.sql` | None (data model approved 2026-12-13) | 1 |
 | E2 | Venue and source registry for NYC (about 25 venues), with robots.txt and terms notes per source | provenance-researcher, reviewed by chief-curator | DCLA dataset, venue sites | `seed/events/registry.json`, review notes in PR | None | 1 |
 | E3 | Parsers: iCal, RSS, JSON-LD Event, Parks Socrata, with recorded fixtures | backend-engineer | E2 sample URLs | `seed/src/events/parsers/*`, tests | None | 1 |
 | E4 | LLM page extractor with quote-backed JSON schema | backend-engineer | Section 8 rules | `seed/src/events/extract.ts`, prompt file, fixture tests | None | 1 |
@@ -244,7 +244,7 @@ After launch (v1.1): E4 (LLM pages), E10 (in-app reports), E13 (web search disco
 ## 15. Decisions needed from Salar
 
 1. ~~v1 vs v1.1~~ Decided 2026-12-13: slim v1, gated on Jan 2.
-2. Approve the events data model (section 5).
+2. ~~Approve the events data model (section 5).~~ Approved 2026-12-13.
 3. Pull to refresh reads the nightly results (recommended) vs triggers a live search.
 4. Spend about $30 per month on Claude web search and extraction for NYC.
 5. Use Ticketmaster Discovery API (optional, recommended no for v1.1; venue feeds cover art better).
