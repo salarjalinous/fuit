@@ -12,6 +12,7 @@ import { parseArgs } from 'node:util';
 
 import { csvCell } from '../csv.ts';
 import { mapMetObject, type MetObject } from './map.ts';
+import { searchPageUrls, SEARCH_PAGE_SIZE } from './search.ts';
 import type { SeedWork } from '../types.ts';
 
 const API = 'https://collectionapi.metmuseum.org/public/collection/v1';
@@ -37,11 +38,16 @@ async function getJson<T>(url: string, attempt = 1): Promise<T> {
 }
 
 async function main() {
-  const search = await getJson<{ total: number; objectIDs: number[] | null }>(
-    `${API}/search?isOnView=true&hasImages=true&q=*`,
-  );
-  const ids = search.objectIDs ?? [];
-  console.log(`search returned ${ids.length} on-view object ids`);
+  // v1 search returns 410 since Oct 1, 2026; v1.1 is paginated (500 per page, 10,000 max).
+  type Page = { total: number; objectIDs: number[] | null };
+  const first = await getJson<Page>(searchPageUrls(1)[0]);
+  const ids = [...(first.objectIDs ?? [])];
+  for (const url of searchPageUrls(first.total).slice(1)) {
+    const page = await getJson<Page>(url);
+    ids.push(...(page.objectIDs ?? []));
+    if ((page.objectIDs ?? []).length < SEARCH_PAGE_SIZE) break;
+  }
+  console.log(`search returned ${ids.length} of ${first.total} on-view object ids`);
 
   const works: SeedWork[] = [];
   const skipped = new Map<string, number>();
