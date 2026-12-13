@@ -35,4 +35,4 @@ Sources that fit the theme and are public domain, so they can be used directly o
 
 ## Open for later
 
-Palette, typefaces, icon style, map style, the stamp design, and motion. brand-designer proposes; Salar decides.
+Palette, typefaces, icon style, map style, the stamp design, and motion. brand-designer proposes; Salar decides. Three proposed directions, with a recommendation, are in `visual-concepts.md`.

@@ -2,6 +2,12 @@
 
 Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
 
+## 2026-12-13 Proposed: visual direction "Logbook" with a night dark mode
+- **Decision:** Proposed, needs Salar's pick. Light paper ground, ink text, one oxide accent, EB Garamond titles with Hanken Grotesk UI, pen-and-ink line art. Dark mode uses the "Night chart" surfaces with a lifted accent. Palettes in `app/src/constants/design-concepts.ts`; rationale in `docs/design/visual-concepts.md`.
+- **Alternatives:** "Night chart" (near black, Co-Star-like); "Strata" (sand, umber, lapis).
+- **Why:** Least color shift on artworks, best sunlight legibility, least like Co-Star. All fonts are free (OFL).
+- **Reversibility:** Easy before screens are built on it; tokens are one file.
+
 ## 2026-12-13 Public client keys live in `app/eas.json`
 - **Decision:** The Mapbox default public token (`pk.`) and the PostHog project key (`phc_`) are committed in the `base` build profile env in `app/eas.json`. The Supabase URL and publishable key (`sb_publishable_`, RLS-limited) sit there too. Server keys (Supabase secret key, DB URL) stay in GitHub Actions secrets only. Expo project: `salars-team/fuit`.
 - **Alternatives:** All public keys in EAS environment variables only.
