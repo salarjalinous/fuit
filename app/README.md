@@ -8,4 +8,4 @@ npm run lint && npm run typecheck && npm test
 npx expo start   # with a development build installed on your device
 ```
 
-Environment (copy `.env.example` to `.env.local`): `EXPO_PUBLIC_MAPBOX_TOKEN`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Without them the app uses the sample catalog in `src/lib/works/sample-works.ts` and a list view.
+Environment (`npx eas-cli@latest env:pull --environment development`, or copy `.env.example` to `.env.local`): `EXPO_PUBLIC_MAPBOX_TOKEN`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (Supabase publishable key), `EXPO_PUBLIC_POSTHOG_KEY`. Without the map and Supabase values the app uses the sample catalog in `src/lib/works/sample-works.ts` and a list view; without the PostHog key it sends no analytics.
