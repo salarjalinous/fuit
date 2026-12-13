@@ -3,7 +3,7 @@
 Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
 
 ## 2026-12-13 Public client keys live in `app/eas.json`
-- **Decision:** The Mapbox default public token (`pk.`) and the PostHog project key (`phc_`) are committed in the `base` build profile env in `app/eas.json`. Supabase URL and publishable key go in EAS environment variables. Server keys (Supabase secret key, DB URL) stay in GitHub Actions secrets only. Expo project: `salars-team/fuit`.
+- **Decision:** The Mapbox default public token (`pk.`) and the PostHog project key (`phc_`) are committed in the `base` build profile env in `app/eas.json`. The Supabase URL and publishable key (`sb_publishable_`, RLS-limited) sit there too. Server keys (Supabase secret key, DB URL) stay in GitHub Actions secrets only. Expo project: `salars-team/fuit`.
 - **Alternatives:** All public keys in EAS environment variables only.
 - **Why:** These keys are public by design and are readable from any shipped binary; committing them removes a manual dashboard step and keeps builds reproducible. Abuse risk is quota use, capped by the free tiers and mitigated by rotating the token.
 - **Reversibility:** Easy: rotate the key and move it to EAS env vars.

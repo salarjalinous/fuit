@@ -9,12 +9,10 @@ Goal for Dec 20: the app on your iPhone showing seeded NYC works on the map.
 ## Batch 1: projects and public keys
 
 1. **Expo project.** Done 2026-12-13: project `fuit` under `salars-team`, linked in `app/app.json`.
-2. **Supabase project.** Open [supabase.com/dashboard/new](https://supabase.com/dashboard/new). Create organization `Fuit` on the Free plan, then project `fuit`, region **East US (North Virginia)**. Click Generate a password and save it in your password manager. Leave the Data API on.
-3. **Mapbox public token.** Open [console.mapbox.com/account/access-tokens](https://console.mapbox.com/account/access-tokens/) and copy the Default public token (starts with `pk.`). No secret download token is needed any more.
-4. **PostHog project key.** Open [us.posthog.com/settings/project-details](https://us.posthog.com/settings/project-details) and copy the Project API key (starts with `phc_`). While there, set these project settings: Session replay off; Autocapture off (web only, but keep it off); "Discard client IP data" on.
-5. **EAS environment variables.** The Mapbox and PostHog public keys are already in `app/eas.json` (they are public by design and ship inside the app). Open the `fuit` project on expo.dev, then Environment variables, and add these two for all three environments (development, preview, production), visibility Plain text:
-   - `EXPO_PUBLIC_SUPABASE_URL` = Supabase > Project Settings > Data API > Project URL
-   - `EXPO_PUBLIC_SUPABASE_ANON_KEY` = Supabase > Project Settings > API Keys > **Publishable** key (`sb_publishable_...`). Never the secret key.
+2. **Supabase project.** Done 2026-12-13: project `fuit` (ref `xauvpnbccfoupzoizmll`), East US, Free plan.
+3. **Mapbox public token.** Done.
+4. **PostHog project key.** Done; session replay off, client IP discarded.
+5. **Public keys.** Done: Mapbox, PostHog, Supabase URL and publishable key are in the `base` profile of `app/eas.json` (all public by design). For local `npx expo start`, copy them into `app/.env.local`.
 
 ## Batch 2: database and seed (GitHub secrets)
 
