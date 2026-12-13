@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
-# Applies every migration to an empty Postgres + PostGIS database and runs the SQL tests.
+# Creates a fresh database (from template0, so no preinstalled extensions, like a new
+# Supabase project), applies every migration, and runs the SQL tests.
 # Usage: DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres scripts/test-db.sh
+# DATABASE_URL is only used to create and drop the throwaway database `fuit_ci`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${DATABASE_URL:?set DATABASE_URL}"
-PSQL=(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X)
+TEST_DB=fuit_ci
+TEST_URL=$(printf '%s' "$DATABASE_URL" | sed -E "s#/[^/?]*(\?|$)#/${TEST_DB}\1#")
+
+# The postgis/postgis image preinstalls PostGIS in the public schema of its default
+# databases; Supabase puts it in `extensions`. template0 avoids that mismatch.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X \
+  -c "drop database if exists ${TEST_DB}" \
+  -c "create database ${TEST_DB} template template0"
+
+PSQL=(psql "$TEST_URL" -v ON_ERROR_STOP=1 -q -X)
 
 # Supabase provides these roles; plain Postgres needs them created.
 "${PSQL[@]}" <<'SQL'
