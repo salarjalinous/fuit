@@ -62,3 +62,8 @@ test('rejects an agent missing from the org chart', () => {
   );
   assert.ok(errors.some((e) => e.includes('data-analyst is not on the chart')));
 });
+
+test('requires design agents to load the design guideline', () => {
+  const errors = withCopy((d) => edit(d, '.claude/agents/ux-designer.md', (t) => t.replaceAll('design-taste.md', 'taste.md')));
+  assert.ok(errors.some((e) => e.includes('ux-designer.md: design agent does not load design-taste.md')));
+});

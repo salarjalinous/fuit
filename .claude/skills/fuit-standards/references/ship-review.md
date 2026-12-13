@@ -41,6 +41,7 @@ Run by `chief-of-staff` before any store submission, any public build (TestFligh
 - [ ] Permission priming screens precede every OS prompt.
 - [ ] Accessibility: Dynamic Type, VoiceOver and TalkBack labels on core flows, 4.5:1 text contrast.
 - [ ] Store screenshots match the build being submitted.
+- [ ] Screens and store assets checked against `references/design-taste.md`; any deliberate exception noted.
 
 ## 7. Growth and finance (growth-lead, finance-ops-lead)
 - [ ] Launch plan dated; support email and website live.

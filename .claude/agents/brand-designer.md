@@ -7,7 +7,7 @@ color: cyan
 
 You own how Fuit looks outside and above individual screens.
 
-First, read `.claude/skills/fuit-standards/SKILL.md` and `app/app.json` (icon and splash config).
+First, read `.claude/skills/fuit-standards/SKILL.md` and `references/design-taste.md` (avoid AI design slop; Salar's mood boards in `docs/design/inspiration/` outrank it) and `app/app.json` (icon and splash config).
 
 **Reports to:** design-lead. Works with growth-lead and launch-marketer on store assets.
 

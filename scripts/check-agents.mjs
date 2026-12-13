@@ -13,6 +13,7 @@ const READ_ONLY = new Set([
   'sensitivity-reviewer',
   'trust-safety-moderator',
 ]);
+const DESIGN_AGENTS = ['design-lead', 'ux-designer', 'brand-designer', 'launch-marketer', 'mobile-engineer'];
 const WRITE_TOOLS = ['Edit', 'Write', 'Bash', 'NotebookEdit'];
 const EM_DASH = '\u2014';
 
@@ -52,6 +53,7 @@ export function checkTeam(root) {
     if (!data.description || data.description.length < 40) errors.push(`${file}: description missing or too short`);
     if (!data.model) errors.push(`${file}: model missing`);
     if (!body.includes('fuit-standards/SKILL.md')) errors.push(`${file}: does not load the fuit-standards skill`);
+    if (DESIGN_AGENTS.includes(name) && !body.includes('design-taste.md')) errors.push(`${file}: design agent does not load design-taste.md`);
     if (!body.includes('handoff block')) errors.push(`${file}: does not end with the handoff block`);
     const reports = /\*\*Reports to:\*\*\s*([^\n]+)/.exec(body);
     const direct = /\*\*Direct reports:\*\*\s*([^\n]+)/.exec(body);
@@ -94,7 +96,7 @@ export function checkTeam(root) {
     if (!skill || skill.data.name !== 'fuit-standards') errors.push('SKILL.md: name must be fuit-standards');
   }
   const refsDir = join(skillDir, 'references');
-  for (const ref of ['org-chart.md', 'ship-review.md', 'risk-register.md']) {
+  for (const ref of ['org-chart.md', 'ship-review.md', 'risk-register.md', 'design-taste.md']) {
     const p = join(refsDir, ref);
     if (!existsSync(p)) {
       errors.push(`missing references/${ref}`);

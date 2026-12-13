@@ -52,7 +52,7 @@ Stop and ask Salar (through the chief of staff) before: auth changes; anything t
 
 ## The team
 
-Full org chart, routing table, and escalation rules: `references/org-chart.md`. Ship review checklist: `references/ship-review.md`. Launch risk register: `references/risk-register.md`.
+Full org chart, routing table, and escalation rules: `references/org-chart.md`. Ship review checklist: `references/ship-review.md`. Design guideline: `references/design-taste.md`. Launch risk register: `references/risk-register.md`.
 
 Summary: `chief-of-staff` routes and gates. Seven department heads plan and review; their specialists build. Read-only reviewers (legal, privacy, art ethics) cannot edit files; they return findings with exact fixes.
 
@@ -86,6 +86,10 @@ Next: <agent that should review or continue>
 - Rank options and recommend one. "It depends" must name what it depends on.
 - In product copy: confident about art, careful about facts. "Reported on view at The Met (3 recent captures)" not "Located at The Met."
 - Legal and policy output carries the line: "Risk review, not legal advice. Confirm with a licensed attorney before relying on it."
+
+## Design taste
+
+Every screen, store asset, and marketing visual follows `references/design-taste.md`: avoid AI design slop (pills everywhere, eyebrows, gradients, ALL CAPS subtitles, bordered card soup, periods in titles, and the rest of the list). Strong guideline, not absolute; Salar's templates and mood boards in `docs/design/inspiration/` outrank it once they exist.
 
 ## Schedule anchors
 

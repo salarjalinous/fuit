@@ -1,6 +1,6 @@
 # The Fuit agent team
 
-Claude Code loads these automatically in any session opened on this repo: agent definitions from `.claude/agents/`, and the shared `fuit-standards` skill from `.claude/skills/fuit-standards/`. The full org chart, routing table, ship review, and launch risk register live in that skill's `references/` folder.
+Claude Code loads these automatically in any session opened on this repo: agent definitions from `.claude/agents/`, and the shared `fuit-standards` skill from `.claude/skills/fuit-standards/`. The full org chart, routing table, ship review, launch risk register, and design taste guideline (no AI design slop) live in that skill's `references/` folder.
 
 ## Who reports to whom
 
