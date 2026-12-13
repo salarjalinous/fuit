@@ -1,0 +1,50 @@
+[
+  {
+    "objectID": 1001,
+    "isPublicDomain": true,
+    "primaryImage": "https://images.metmuseum.org/example/original.jpg",
+    "primaryImageSmall": "https://images.metmuseum.org/example/web-large.jpg",
+    "title": "Example Painting",
+    "artistDisplayName": "Example Artist",
+    "objectDate": "1851",
+    "department": "The American Wing",
+    "objectName": "Painting",
+    "classification": "Paintings",
+    "medium": "Oil on canvas",
+    "GalleryNumber": "760",
+    "objectURL": "https://www.metmuseum.org/art/collection/search/1001",
+    "tags": [{ "term": "Boats" }]
+  },
+  {
+    "objectID": 1002,
+    "isPublicDomain": true,
+    "primaryImageSmall": "",
+    "title": "Example Reliquary Shrine",
+    "department": "The Cloisters",
+    "objectName": "Reliquary",
+    "classification": "Metalwork",
+    "GalleryNumber": "011",
+    "objectURL": "https://www.metmuseum.org/art/collection/search/1002"
+  },
+  {
+    "objectID": 1003,
+    "isPublicDomain": true,
+    "title": "Example Coffin and Mummy",
+    "department": "Egyptian Art",
+    "objectName": "Coffin, mummy",
+    "classification": "Funerary",
+    "GalleryNumber": "105"
+  },
+  {
+    "objectID": 1004,
+    "isPublicDomain": false,
+    "title": "Example In-Copyright Work",
+    "GalleryNumber": "917"
+  },
+  {
+    "objectID": 1005,
+    "isPublicDomain": true,
+    "title": "Example Off-View Work",
+    "GalleryNumber": ""
+  }
+]

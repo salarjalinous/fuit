@@ -1,0 +1,51 @@
+# Decision log
+
+Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
+
+## 2026-12-13 Bundle identifier `app.fuit.mobile` (proposed)
+- **Decision:** iOS bundle ID and Android package `app.fuit.mobile`, matching the recommended `fuit.app` domain.
+- **Alternatives:** `com.fuithic.app`, `com.<founder>.fuit`.
+- **Why:** Reverse-domain of a domain we intend to own.
+- **Reversibility:** Free to change until the first store upload; permanent after. Confirm before the first EAS build.
+
+## 2026-12-13 Map query location is coarsened to about 110 m
+- **Decision:** The device rounds its position to 3 decimals before calling `nearby_works`. No user location is stored by this PR.
+- **Alternatives:** Send precise location; query by map viewport only.
+- **Why:** Privacy by default. 110 m is enough to load works within 1.5 km.
+- **Reversibility:** Easy (one function, `coarsen`).
+
+## 2026-12-13 Public catalog schema v1 (proposed)
+- **Decision:** `venues` and `works` with PostGIS `geography(point)`, enums for display status, copyright, sensitivity, photo policy. RLS exposes only on-view and outdoor works at non-opted-out venues. Raw source records are hidden from clients by column grants. `nearby_works(lat, lng, radius_m)` caps radius at 5 km and 500 rows.
+- **Alternatives:** One table with JSON metadata; separate private-provenance table now.
+- **Why:** Enforces art-side rules 1, 3, 4, 5 in the database, not just the app. Captures, users, and provenance events are deliberately left out until the location-retention decision.
+- **Reversibility:** Medium. Additive changes are easy; renaming enums later needs a migration.
+
+## 2026-12-13 Museum works use the venue point
+- **Decision:** Each museum work's location is its building's point; gallery numbers are stored separately.
+- **Alternatives:** Per-gallery coordinates.
+- **Why:** No open source gives gallery coordinates; geofencing at building level is enough for the MVP. Verification will lean on image match inside the building.
+- **Reversibility:** Easy (update `works.location`).
+
+## 2026-12-13 Seed pipeline runs in GitHub Actions
+- **Decision:** `seed/` scripts run in a manual workflow that uploads output plus a sensitivity review CSV, and loads Supabase only when asked.
+- **Alternatives:** Run from the dev container; run from a Supabase Edge Function.
+- **Why:** The dev container's network blocks museum APIs. Actions keeps the service role key out of laptops and agents.
+- **Reversibility:** Easy.
+
+## 2026-12-13 Met: public-domain, on-view works only
+- **Decision:** Keep Met objects with `isPublicDomain` and a gallery number. Image license recorded as CC0.
+- **Alternatives:** Include in-copyright on-view works without images.
+- **Why:** Recognition needs reference images we are allowed to use. Simpler rights story for launch.
+- **Reversibility:** Easy (filter in `seed/src/met/map.ts`).
+
+## 2026-12-13 Mapbox through `@rnmapbox/maps`
+- **Decision:** Mapbox maps via `@rnmapbox/maps` with a public token in `EXPO_PUBLIC_MAPBOX_TOKEN`. No secret download token needed anymore.
+- **Alternatives:** `react-native-maps` (Apple/Google maps, no account), MapLibre.
+- **Why:** Matches the plan; custom styling for an art map. Free tier covers launch scale.
+- **Reversibility:** Medium. The map is isolated in `app/src/components/works-map.tsx`.
+
+## 2026-12-13 Expo SDK 58, dev builds, Expo Router
+- **Decision:** Expo SDK 58 default template trimmed to two tabs (Map, Profile). Development builds via EAS, not Expo Go.
+- **Alternatives:** Bare React Native; Expo Go only.
+- **Why:** Mapbox and capture need native modules. EAS builds iOS without a Mac.
+- **Reversibility:** Hard after launch, easy now.
