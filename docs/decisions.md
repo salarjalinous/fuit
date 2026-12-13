@@ -2,6 +2,12 @@
 
 Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
 
+## 2026-12-13 Events feed: slim v1 gated on Jan 2, built on venue feeds
+- **Decision:** Salar chose a slim read-only "On now" feed for v1 (spec `docs/specs/events-feed.md`), shipped behind a flag only if capture and Theatrum are on track at the Jan 2 go/no-go; otherwise it ships in v1.1 (Feb 11, 2027). Slim scope: venue feeds and NYC Parks only, no web search, no submissions. Nightly Supabase Cron ingestion from venue iCal/RSS/JSON-LD feeds and NYC Open Data; web search only discovers leads that must be confirmed on the venue's own page. Pull to refresh reads stored results. Images only with a recorded license; otherwise a typographic card. User submissions come in a later phase with moderation and a DMCA agent.
+- **Alternatives:** Full feature in v1; v1.1 only (Claude's recommendation); live web search on every refresh; scraping flyers and aggregator sites; Eventbrite (public search API shut down in 2019) or the Artsy public API (being retired).
+- **Why:** Gives the Wanderer persona a reason to open the app at launch while the Jan 2 gate and the flag protect the capture milestone. Official feeds are more accurate and legally safer than scraping. Flyers and venue prose are copyrighted.
+- **Reversibility:** Easy until the events migration lands; the schema is additive and isolated from captures and users.
+
 ## 2026-12-13 Founder decisions on the PRD
 - **Decision:** Approved: capture/user data model (PRD section 7); precise capture location kept 30 days then reduced to venue only; Sign in with Apple + Google at launch; open CLIP-family embeddings on a hosted GPU endpoint; weekly streaks; Theatrum private with unlisted links; user photos public only by per-photo opt-in; App Attest; no public leaderboard until anti-spoofing is proven.
 - **Alternatives:** Listed per item in `docs/PRD.md` sections 6 to 10.
