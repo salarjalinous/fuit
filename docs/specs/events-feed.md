@@ -1,20 +1,22 @@
 # Spec: local art events feed ("On now")
 
-Status: proposed, 2026-12-13. Owner: Salar. Related: `docs/PRD.md` (product), `docs/decisions.md` (2026-12-13 entry "Events feed ships in v1.1").
+Status: scope decided 2026-12-13 (slim v1, gated on Jan 2); data model still proposed. Owner: Salar. Related: `docs/PRD.md` (product), `docs/decisions.md` (2026-12-13 entry "Events feed: slim v1 gated on Jan 2").
 
 Working name in the app: **On now**. Internal name suggestion: **Hic et nunc** ("here and now"), the present-tense partner to "fuit hic". Both are placeholders for Salar.
 
 ## 1. Recommendation first
 
-**Ship in v1.1 (target Feb 11, 2027), not in the Jan 14 build.** Build the ingestion pipeline and data model in the gap after the Jan 5 submission, so v1.1 is mostly app UI and review.
+**Decision (Salar, 2026-12-13): option B, a slim read-only v1, shipped only if capture and Theatrum are on track at the Jan 2 go/no-go.** If it is a no-go, the slim feed stays behind a flag and ships in v1.1 (target Feb 11, 2027) with no rework. The slim tasks run in parallel from Dec 14 and must never take an agent or review slot from capture work.
+
+Claude recommended option C. The options as presented:
 
 | Option | What ships Jan 14 | Cost to the launch | Verdict |
 | --- | --- | --- | --- |
 | A. Full feature in v1 | Nightly web search, flyers, user submissions | UGC moderation tooling, DMCA process, App Review guideline 1.2 surface, a second ingestion system, all before Jan 5 freeze | No. Puts capture (the reason the app exists) at risk |
-| B. Slim v1 (stretch) | Read-only NYC list from about 25 curated venue feeds plus NYC Parks data, no flyers, no submissions | About 8 agent tasks, plus Salar reviewing the venue list and copy in the week of Dec 29 | Only if capture is on TestFlight by Dec 29 **and** Theatrum is a go on Jan 2. Decide Jan 2 |
-| **C. v1.1 (recommended)** | Nothing user-visible | Zero on the critical path. Pipeline built Jan 6 to Jan 27, app UI and review Jan 27 to Feb 10 | Yes |
+| **B. Slim v1 (chosen)** | Read-only NYC list from about 25 curated venue feeds plus NYC Parks data, no flyers, no submissions | About 8 agent tasks, plus Salar reviewing the venue list and copy in the week of Dec 29 | Chosen. Gate: capture on TestFlight by Dec 29 **and** Theatrum a go on Jan 2 |
+| C. v1.1 (Claude's recommendation) | Nothing user-visible | Zero on the critical path. Pipeline built Jan 6 to Jan 27, app UI and review Jan 27 to Feb 10 | Fallback if B is a no-go on Jan 2 |
 
-Why: the feed is a strong retention hook for the Wanderer persona, but it is a second product (a listings service) with its own failure modes: stale or wrong times, image rights, and moderation. None of it helps a user complete a verified capture, which is goal 1 in the PRD. Shipping it wrong (a cancelled show listed as on, a flyer we had no right to use) costs more trust than shipping it a month later.
+Why C was recommended: the feed is a strong retention hook for the Wanderer persona, but it is a second product (a listings service) with its own failure modes: stale or wrong times, image rights, and moderation. None of it helps a user complete a verified capture, which is goal 1 in the PRD. Shipping it wrong (a cancelled show listed as on, a flyer we had no right to use) costs more trust than shipping it a month later.
 
 **Engineering vs art tension, flagged.** Engineering wants the cheapest path: web search, scrape the venue page, grab the og:image flyer, show it. The art side says no: flyers and press images are copyrighted, venue text is copyrighted, and a wrong listing sends people to a closed gallery. Resolution in this spec: facts (title, dates, venue, artists, curators) are free to state and link; images and prose need a license or our own words; every listing shows its source and when we last checked it.
 
@@ -227,11 +229,21 @@ Parallel groups can run at the same time. Each task ships with tests and passes 
 | E13 | Discovery via web search, leads to review queue | backend-engineer | E6 | `events-discover` function, tests | E6 | 3 (can slip) |
 | E14 | Phase 2: submissions, moderation queue, DMCA page | backend-engineer, mobile-engineer, trust-safety-moderator | E1, DMCA agent registered | RPC, UI, policy | v1.1 shipped | Later |
 
-Suggested dates for option C: E1 to E5 and E11 Jan 6 to 13; E6 to E8 Jan 13 to 24; E9 to E12 Jan 24 to Feb 3; TestFlight Feb 4; submit Feb 6; v1.1 live Feb 11. Phase 2 (submissions) after that.
+**Slim v1 scope (option B):** E1, E2, E3, E5, E6 (no LLM sources), E7, E8, E9, E11, E12. Venue feeds and NYC Parks only, typographic cards plus Wikimedia Commons venue photos, no web search, no Ticketmaster, no submissions. Reporting is a "Report a problem" link that emails us (no UGC, so App Store guideline 1.2 does not apply). The tab ships behind a remote flag so it can be turned off without a build.
+
+| Date | Slim v1 milestone |
+| --- | --- |
+| Dec 14 to 20 | E1, E2, E3, E5, E11 in parallel. Salar signs off on the events tables (E1) |
+| Dec 21 to 27 | E6, E7, E8. First nightly run against staging |
+| Dec 28 to Jan 1 | E9, E12. Curator and sensitivity review of live output; Salar reviews the venue list |
+| Jan 2 | Go/no-go with Theatrum. Go: flag on in the submission build. No-go: flag off, ships in v1.1 |
+| Jan 5 | Feature freeze and submission |
+
+After launch (v1.1): E4 (LLM pages), E10 (in-app reports), E13 (web search discovery). Phase 2 (submissions, E14) after that.
 
 ## 15. Decisions needed from Salar
 
-1. v1.1 (recommended) or attempt the slim v1 stretch, decided Jan 2.
+1. ~~v1 vs v1.1~~ Decided 2026-12-13: slim v1, gated on Jan 2.
 2. Approve the events data model (section 5).
 3. Pull to refresh reads the nightly results (recommended) vs triggers a live search.
 4. Spend about $30 per month on Claude web search and extraction for NYC.

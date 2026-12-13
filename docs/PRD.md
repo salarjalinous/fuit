@@ -76,7 +76,7 @@ Out of scope for launch: museums and venues as customers (partnerships come late
 | User exhibits | Theatrum | Basic | First cut if behind schedule (moves to v1.1) |
 | Provenance ledger | Provenance | Internal only | Logged, aggregated, never public at launch |
 | Artist showcase | Kora | Later | Requires attestation and AI labels |
-| Local art events feed | On now | v1.1 (proposed) | Exhibitions and events near the user, refreshed nightly. Spec: `docs/specs/events-feed.md` |
+| Local art events feed | On now | Slim v1 if go on Jan 2, else v1.1 | Exhibitions and events near the user, refreshed nightly. Spec: `docs/specs/events-feed.md` |
 
 **Screens at launch**: onboarding (3 cards + permission primers), sign in, map, work detail, camera, capture result, collection, Theatrum (list, editor, view), profile, settings (privacy, analytics opt-out, delete account).
 
