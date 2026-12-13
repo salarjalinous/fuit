@@ -64,6 +64,9 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
+      # The PostGIS image has no pgvector; Supabase ships both.
+      - name: Install pgvector in the database container
+        run: docker exec ${{ job.services.postgres.id }} bash -c "apt-get update -qq && apt-get install -y -qq postgresql-16-pgvector"
       - run: scripts/test-db.sh
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
