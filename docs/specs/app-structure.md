@@ -50,7 +50,7 @@ Choices and why:
 
 Top to bottom:
 
-1. **Daily brief.** Nav title is the date ("Sunday 13 December"). Artwork full width, uncropped, nothing laid over it. Title, artist, date. One quote or fact with a source line ("Vasari, *Lives*, 1550"). "See it in person" opens the work's detail page with distance.
+1. **Daily brief.** Nav title is the date ("Sunday 13 December"). Artwork full width, uncropped, nothing laid over it. Title, artist, date. A credit line under the image (artist, title, date, venue, image license). One quote or fact with a source line ("Vasari, *Lives*, 1550"). A link reading "Reported on view at The Met" (evidence wording, never a promise) opens the work's detail page with distance.
 2. **Streak.** One line ("Week 3. One capture this week keeps it.") and seven small day marks. Points are not shown here.
 3. **Near you.** Three rows: nearest uncaptured works, plus On now listings if that ships. "See all" opens Explore.
 4. **From the community.** v1: anonymous totals with a floor of 10 ("41 captures near you this week, most at The Frick"). v1.1: friends' activity under Social rules (section 7).
@@ -79,10 +79,10 @@ Empty states:
 
 ## 4. Explore
 
-Map / List / On now switch at top.
+Map / List switch at top, plus a separate "On now only" toggle (it filters, it does not switch view).
 - Map: today's map (works with `display_status in ('on_view','outdoor')`, venues not opted out), filters, venue sheet grouped by gallery.
 - List: same results by distance, with kind filter and captured / not captured.
-- On now: the events feed from `docs/specs/events-feed.md`, only if the Jan 2 gate passes; otherwise the switch has two options.
+- On now only: shows events from `docs/specs/events-feed.md` on the map or list, only if the Jan 2 gate passes; otherwise the toggle is hidden.
 - Venues: a venue page lists its works on view, photo policy, and On now items.
 
 ## 5. Capture
@@ -91,7 +91,7 @@ Map / List / On now switch at top.
 2. Camera, verifying, stamp, as in PRD 6.2.
 3. **Field note** sheet slides up after the stamp. About 10 seconds; Skip is always visible:
    - Reaction to the visit, one tap: Moved me / Glad I saw it / Not for me **(decided 2026-12-13)**
-   - Up to 3 feeling words from a fixed list of 12 (awed, calm, curious, unsettled, joyful, moved, puzzled, inspired, nostalgic, overwhelmed, peaceful, surprised)
+   - Up to 3 feeling words from a fixed list of 12 (awed, calm, curious, unsettled, joyful, moved, puzzled, inspired, nostalgic, overwhelmed, peaceful, surprised). Stored as structured values (they feed work stats and Your eye) but shown as quiet text suggestions under the note field, not a grid of pills
    - How it was shown, optional: Quiet / Busy, Well lit / Hard to see
    - Optional text, 280 characters
    - Private by default. Notes never affect points
@@ -123,7 +123,7 @@ Safe defaults (general-counsel, chief-curator):
 
 - Header: username, "fuit hic since Jan 2027", streak in weeks, points in small type, gear to Settings.
 - Capture map: marks snapped to venues, never precise points, visible only to the owner. v1 is a city map; the globe arrives in v1.1 with more cities.
-- **Your eye** (taste profile): built from period, kind, medium, movement and venue of verified captures plus field-note reactions. Appears after 5 captures. Fixed templates, no LLM, terse second person: "You keep returning to the 17th century. Mostly Dutch light, mostly quiet rooms." Each line shows "Based on 12 captures". Describes objects, never peoples ("Achaemenid relief sculpture", not "exotic"). Sensitive works excluded. Private.
+- **Your eye** (taste profile): built from period, kind, medium, movement and venue of verified captures plus field-note reactions. Appears after 5 captures. Fixed templates, no LLM, terse second person: "You keep returning to the 17th century. Mostly Dutch light, mostly quiet rooms." Each line shows "Based on 12 captures". Describes objects, never peoples ("Achaemenid relief sculpture", not "exotic"). Never implies dwell time or anything else we do not measure ("you stay a long time" is out). Sensitive works excluded. Private.
 - Collections progress, exhibits (view and share), all captures.
 - Artist mode (Kora, later): "Switch to artist profile" opens a separate face with the user's own works, ownership attestation per upload, AI-generated label, image moderation, DMCA handling. Never mixed with captures.
 
@@ -193,7 +193,7 @@ Schedule: about 12 engineering days, run beside capture work and never taking it
 
 1. App opens to Home; tab bar shows Home, Explore, Capture, Profile in that order.
 2. Home shows a brief whose work is on view or outdoor, licensed, and not sensitive; test fails if any of those is false.
-3. "See it in person" opens work detail for that work.
+3. The "Reported on view at ..." link opens work detail for that work, and the brief shows a credit line with the image license.
 4. Capture tab lists only works whose geofence contains the user's coarse fix.
 5. Field note can be skipped in one tap; saving it never changes points (test on `points_ledger`).
 6. A note is private unless a later release adds sharing; no client can read another user's note (RLS test).
@@ -201,3 +201,7 @@ Schedule: about 12 engineering days, run beside capture work and never taking it
 8. Capture map plots venue points only; no query returns `capture_location`.
 9. Your eye hides below 5 captures and excludes sensitive works.
 10. Community totals hide below 10.
+
+## 14. Changes from the visual concepts review (2026-12-13)
+
+Folded in from `docs/design/visual-concepts.md`: On now is a toggle, not a third view; the brief link uses evidence wording with a credit line; feeling words are shown as text suggestions, not pills (kept as structured data because Salar approved them on Dec 13 and stats and Your eye need them); Your eye never claims dwell time. Rarity already makes much-captured works (for example *The Starry Night*) score low (PRD 6.5).
