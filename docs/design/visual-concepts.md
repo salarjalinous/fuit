@@ -45,11 +45,12 @@ Design lead and chief curator reviewed the mockups. These now apply to whichever
 3. Points reflect how hard a work is to see. A much-captured work like The Starry Night scores low.
 4. The capture screen states the venue's photo rule ("No flash").
 5. Streaks show weeks, not days, to match the weekly streak decision.
-6. The field note is a three-way choice plus an optional text field. No grid of feeling chips.
+6. The field note is a three-way choice, up to three feeling words from the fixed list of 12 shown as quiet text suggestions (stored as structured values, see `docs/specs/app-structure.md`), and an optional line of text. No grid of pills.
 7. The taste profile never implies dwell time or tracking ("you stay a long time" is out).
 8. The stamp is a compass rose or armillary sphere in every direction. Never a Persian royal emblem, a trowel, or anything that reads as claiming excavated heritage.
 9. Users are explorers who witness, not people who find and take. No "dig up", "unearth", "loot", "claim" or "treasure" copy, and no chests or X-marks-the-spot.
 10. Line art color is decorative only (about 3.2:1). It never carries text or a state on its own.
+11. No rankings or "most captured" lists. Community numbers are counts only.
 
 ## Mockup caveats
 
@@ -62,4 +63,3 @@ Design lead and chief curator reviewed the mockups. These now apply to whichever
 
 1. Pick a direction: A (recommended), B, C, or a mix.
 2. Dark mode at launch, or light only for v1.
-3. Map: Explore has "Map / List" plus an "On now only" toggle. The design lead moved "On now" out of the segmented control because it is a filter, not a view. The tabs thread should confirm.
