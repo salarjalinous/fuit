@@ -7,7 +7,9 @@
     "base": {
       "env": {
         "EXPO_PUBLIC_MAPBOX_TOKEN": "pk.eyJ1Ijoic2FsYXJqYWxpbm91cyIsImEiOiJjbXhtZDRkNWUxZ2oxMnlvaXd6OWM0MHF0In0.07n789s3uQl3JT6pU8doGw",
-        "EXPO_PUBLIC_POSTHOG_KEY": "phc_wXuBhUvznhvmcYikbbVCxuf6tqreVCwscpd3WQCQBhky"
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_wXuBhUvznhvmcYikbbVCxuf6tqreVCwscpd3WQCQBhky",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://xauvpnbccfoupzoizmll.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_hkpLe2vQIo8Q55IepdEWlA_A4xo3gLo"
       }
     },
     "development": {
