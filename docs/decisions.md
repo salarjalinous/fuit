@@ -2,6 +2,12 @@
 
 Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
 
+## 2026-12-13 Map falls back to NYC; EAS Update for JS fixes
+- **Decision:** The map searches 1.5 km around the user, then 5 km, then 5 km around Midtown, and says so when it falls back, so testers outside the seeded area still see works. `expo-updates` with channels per build profile and `runtimeVersion` policy `appVersion`, so JS-only fixes ship with `eas update` instead of a rebuild.
+- **Alternatives:** Viewport-based queries (better, belongs with the map redesign); rebuilding for every fix.
+- **Why:** Field testers are not all near the Met, and a rebuild costs about 20 minutes per fix.
+- **Reversibility:** Easy.
+
 ## 2026-12-13 Public client keys live in `app/eas.json`
 - **Decision:** The Mapbox default public token (`pk.`) and the PostHog project key (`phc_`) are committed in the `base` build profile env in `app/eas.json`. The Supabase URL and publishable key (`sb_publishable_`, RLS-limited) sit there too. Server keys (Supabase secret key, DB URL) stay in GitHub Actions secrets only. Expo project: `salars-team/fuit`.
 - **Alternatives:** All public keys in EAS environment variables only.
