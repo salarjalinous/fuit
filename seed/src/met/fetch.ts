@@ -3,16 +3,18 @@
  *   out/met.ndjson       one SeedWork per line
  *   out/met-review.csv   records flagged for human review (art-side rule 5)
  *
- * Usage: node src/met/fetch.ts [--limit 2000] [--concurrency 4]
+ * Usage: node src/met/fetch.ts [--limit 2000] [--concurrency 1] [--delay-ms 300]
  * Runs in GitHub Actions (the dev container's network blocks the Met API).
- * The Met asks clients to stay under 80 requests per second; we stay far below.
+ * The Met documents 80 requests per second, but its edge returns 403 to bursts
+ * from CI runners well below that, so we go one request at a time with a pause,
+ * back off on 403/429, and stop after a run of consecutive failures.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
 import { csvCell } from '../csv.ts';
 import { mapMetObject, type MetObject } from './map.ts';
-import { searchPageUrls, SEARCH_PAGE_SIZE } from './search.ts';
+import { isRetryable, retryDelayMs, searchPageUrls, SEARCH_PAGE_SIZE } from './search.ts';
 import type { SeedWork } from '../types.ts';
 
 const API = 'https://collectionapi.metmuseum.org/public/collection/v1';
@@ -20,18 +22,21 @@ const API = 'https://collectionapi.metmuseum.org/public/collection/v1';
 const { values } = parseArgs({
   options: {
     limit: { type: 'string', default: '2000' },
-    concurrency: { type: 'string', default: '4' },
+    concurrency: { type: 'string', default: '1' },
+    'delay-ms': { type: 'string', default: '300' },
     out: { type: 'string', default: 'out' },
   },
 });
 const limit = Number(values.limit);
 const concurrency = Number(values.concurrency);
+const delayMs = Number(values['delay-ms']);
+const MAX_CONSECUTIVE_FAILURES = 25;
 
 async function getJson<T>(url: string, attempt = 1): Promise<T> {
-  const res = await fetch(url, { headers: { 'user-agent': 'fuit-seed/0.1' } });
+  const res = await fetch(url, { headers: { 'user-agent': 'fuit-seed/0.1 (+https://fuit.app)' } });
   if (res.ok) return (await res.json()) as T;
-  if (attempt < 4 && (res.status === 429 || res.status >= 500)) {
-    await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
+  if (attempt < 5 && isRetryable(res.status)) {
+    await new Promise((r) => setTimeout(r, retryDelayMs(res.status, attempt)));
     return getJson<T>(url, attempt + 1);
   }
   throw new Error(`${res.status} ${url}`);
@@ -52,23 +57,29 @@ async function main() {
   const works: SeedWork[] = [];
   const skipped = new Map<string, number>();
   let next = 0;
+  let consecutiveFailures = 0;
 
   async function worker() {
-    while (works.length < limit && next < ids.length) {
+    while (works.length < limit && next < ids.length && consecutiveFailures < MAX_CONSECUTIVE_FAILURES) {
       const id = ids[next++];
       try {
         const obj = await getJson<MetObject>(`${API}/objects/${id}`);
         const r = mapMetObject(obj);
+        consecutiveFailures = 0;
         if (r.ok) works.push(r.work);
         else skipped.set(r.reason, (skipped.get(r.reason) ?? 0) + 1);
       } catch (e) {
+        consecutiveFailures++;
         skipped.set('fetch error', (skipped.get('fetch error') ?? 0) + 1);
         console.warn(String(e));
       }
-      await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, delayMs));
     }
   }
   await Promise.all(Array.from({ length: concurrency }, worker));
+  if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+    console.warn(`stopped after ${MAX_CONSECUTIVE_FAILURES} consecutive fetch failures; writing what we have`);
+  }
 
   await mkdir(values.out!, { recursive: true });
   await writeFile(`${values.out}/met.ndjson`, works.map((w) => JSON.stringify(w)).join('\n') + '\n');

@@ -22,3 +22,14 @@ export function searchPageUrls(total: number): string[] {
   }
   return urls;
 }
+
+/** 403 from the Met's edge means "slow down", like 429. */
+export function isRetryable(status: number): boolean {
+  return status === 403 || status === 429 || status >= 500;
+}
+
+/** Exponential backoff: 5 s, 10 s, 20 s, 40 s for 403/429; 1 s, 2 s, 4 s, 8 s for 5xx. */
+export function retryDelayMs(status: number, attempt: number): number {
+  const base = status === 403 || status === 429 ? 2500 : 500;
+  return base * 2 ** attempt;
+}
