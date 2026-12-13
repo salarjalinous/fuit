@@ -12,6 +12,7 @@ Ship target: January 14, 2027. Launch city: New York.
 | `supabase/migrations/` | Postgres + PostGIS schema. Applied in filename order. |
 | `supabase/tests/` | SQL tests for row-level security and the nearby-works query. |
 | `seed/` | Catalog seed pipeline (Node 22, TypeScript). Runs in GitHub Actions. |
+| `docs/PRD.md` | Product requirements: what Fuit is, who it is for, how every feature works. |
 | `docs/decisions.md` | Decision log. Every architectural choice gets an entry. |
 | `docs/specs/` | Feature specs (e.g. `events-feed.md`, the local art events feed). |
 | `docs/setup.md` | Accounts and keys the founder needs to create. |
