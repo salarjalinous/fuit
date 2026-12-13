@@ -1,8 +1,8 @@
 # Fuit product requirements (PRD)
 
-Status: draft v1, 2026-12-13. Owner: Salar. Ship target: live in the iOS App Store on **January 14, 2027** (32 days from this draft). Android follows after launch.
+Status: v1.1, 2026-12-13, founder decisions recorded (section 10). Owner: Salar. Ship target: live in the iOS App Store on **January 14, 2027** (32 days from this draft). Android follows after launch.
 
-Items marked **(founder decision)** are proposals, not commitments. Per `AGENTS.md`, nothing touching auth, user location, or the capture/user data model is built until Salar signs off.
+Items marked **(decided 2026-12-13)** were approved by Salar. Anything still marked **(founder decision)** is a proposal; per `AGENTS.md`, it needs sign-off before it is built.
 
 ## 1. Summary
 
@@ -136,13 +136,13 @@ Named for Apelles proving his identity to Protogenes with a single line. Output:
 | --- | --- | --- |
 | Image similarity to matched work, and margin over runner-up | Embedding nearest neighbor (cosine) among geofenced candidates | 0.50 |
 | Geofence: distance from work or venue boundary vs reported accuracy | GPS fix at shutter | 0.25 |
-| Device integrity | iOS simulated-location flag, App Attest (founder decision), jailbreak heuristics | 0.10 |
+| Device integrity | iOS simulated-location flag, App Attest (decided), jailbreak heuristics | 0.10 |
 | Capture integrity | In-app camera session token, shutter-to-upload time, motion trace showing a handheld phone | 0.10 |
 | Behavior | Rate limits, impossible travel between captures, account age | 0.05 |
 
 Thresholds: **0.80+ verified**, **0.50 to 0.80 pending** (counts provisionally; reviewed in batch or confirmed by later corroboration), **below 0.50 rejected** with a retry tip. Hard fails regardless of score: simulated location flag, gallery or replayed image, impossible travel (over 300 km/h between captures), over 60 captures in an hour.
 
-Recognition approach: precompute embeddings for every catalog image (pgvector column on works), embed the capture with the same model, search only among works within the geofence (typically tens to a few thousand at a large museum). Model and host are a **(founder decision)**: open CLIP-family model on a hosted GPU endpoint vs a managed embedding API. Recommendation in the plan doc; whichever is chosen, keep it behind one Edge Function interface so it can be swapped.
+Recognition approach: precompute embeddings for every catalog image (pgvector column on works), embed the capture with the same model, search only among works within the geofence (typically tens to a few thousand at a large museum). Model and host **(decided 2026-12-13)**: open CLIP-family model on a hosted GPU endpoint (provider to be picked in the recognition task), behind one Edge Function interface so it can be swapped.
 
 Known limits: glare, glass cases, crowds, and 3D objects photographed from a new angle lower similarity. Mitigation: multiple reference images per work where licensed, and pending status instead of rejection.
 
@@ -162,7 +162,7 @@ From Apelles' motto "not a day without a line."
 | --- | --- |
 | Points | First verified capture of a work: base 10, multiplied by rarity (common 1x, uncommon 2x, rare 3x by how few users have captured it) |
 | Variety bonus | +20 for first capture at a new venue; +10 for a new period or kind in a week |
-| Streak | Counts consecutive weeks with at least one verified capture, plus a daily bonus inside the week. **(founder decision)**: a strict daily streak matches the motto but punishes people who cannot visit art daily; recommendation is weekly streak with daily "lines" |
+| Streak | Counts consecutive weeks with at least one verified capture, plus a daily bonus inside the week **(decided 2026-12-13: weekly)** |
 | Collections | Curated sets ("Met European Paintings highlights", "Central Park monuments"), venue completion, NYC borough completion |
 | Zero points | Sensitive or `needs_review` works, flash, no-photo venues, restricted areas, pending captures until confirmed, repeats |
 
@@ -173,8 +173,8 @@ Points live in an append-only ledger so totals can be recomputed when rules chan
 Named for Teniers' Theatrum Pictorium (1660), the first illustrated catalogue of a collection.
 
 - A user builds an exhibit from works they personally captured: title, short intro, ordered list, a note per work.
-- Exhibits display the licensed catalog image and metadata, with the user's own photo shown only to its owner, or publicly only if the user opts in per photo. This keeps bystanders out of public view and avoids republishing photos of in-copyright works.
-- Visibility: private by default, shareable by unlisted link **(founder decision)**. No public directory, likes, or comments at launch.
+- Exhibits display the licensed catalog image and metadata, with the user's own photo shown only to its owner, or publicly only if the user opts in per photo **(decided 2026-12-13)**. This keeps bystanders out of public view and avoids republishing photos of in-copyright works.
+- Visibility: private by default, shareable by unlisted link **(decided 2026-12-13)**. No public directory, likes, or comments at launch.
 - Cut line: if behind on Jan 2, Theatrum ships in v1.1 and the profile shows a plain capture list.
 
 ### 6.7 Provenance ledger (internal)
@@ -186,7 +186,7 @@ Named for Teniers' Theatrum Pictorium (1660), the first illustrated catalogue of
 
 ### 6.8 Profile and account
 
-Username (shown in stamps), capture count, points, streak, collections, settings. Sign in with Apple and Google (Apple 4.8 satisfied by Sign in with Apple). In-app account deletion that deletes captures, photos, and ledger rows (App Store 5.1.1(v)). Analytics opt-out toggle.
+Username (shown in stamps), capture count, points, streak, collections, settings. Sign in with Apple and Google at launch (Apple 4.8 satisfied by Sign in with Apple). Email sign-in is an open question (section 10). In-app account deletion that deletes captures, photos, and ledger rows (App Store 5.1.1(v)). Analytics opt-out toggle.
 
 ### 6.9 Kora (later)
 
@@ -196,14 +196,14 @@ Artist showcase, named for the Corinthian maid in Pliny who traced her lover's s
 
 Existing (PR 2, `supabase/migrations/20261213000000_public_catalog.sql`): `venues`, `works`, enums for display status, copyright, sensitivity, photo policy, and `nearby_works`. RLS exposes public rows only; the database rejects an image without a license.
 
-Proposed additions **(founder decision, data model for captures and users)**:
+Additions **(approved 2026-12-13; column details may change in implementation PRs)**:
 
 | Table | Key columns | Client access |
 | --- | --- | --- |
 | `profiles` | `id` (auth user), `username` unique, `created_at`, `analytics_opt_out` | Own row read/write; username readable when shared |
 | `work_embeddings` | `work_id`, `image_url`, `model`, `embedding vector(n)` | None (service role) |
 | `captures` | `id`, `user_id`, `work_id`, `venue_id`, `captured_at`, `status` (verified, pending, rejected), `score`, `reasons jsonb`, `photo_path`, `photo_public` | Own rows read; insert only via Edge Function |
-| `capture_location` | `capture_id`, precise `geography`, `accuracy_m`, `purge_after` | None. Precise point kept for a limited window, then reduced to venue/110 m cell **(founder decision: recommend 30 days)** |
+| `capture_location` | `capture_id`, precise `geography`, `accuracy_m`, `purge_after` | None. Precise point kept 30 days, then deleted; only `venue_id` (or `work_id` for outdoor works) remains **(decided 2026-12-13)** |
 | `points_ledger` | `id`, `user_id`, `capture_id`, `rule`, `points`, `created_at` | Own rows read |
 | `provenance_events` | `id`, `work_id`, `capture_id`, `kind` (corroborate, challenge), `observed_status`, `cell`, `confidence` | None (internal) |
 | `exhibits`, `exhibit_items` | title, intro, visibility, share token; ordered `capture_id`, note | Owner read/write; shared via token RPC |
@@ -224,7 +224,7 @@ Capture photos go to a private Storage bucket keyed by user, EXIF GPS stripped b
 
 ## 8. Analytics: PostHog
 
-Recommendation: use PostHog Cloud (US region) with the React Native SDK. Product analytics, funnels, retention, and feature flags in one tool, with an open-source self-host exit if needed. Check the current free tier before signup; launch volume should fit it. It is a paid-at-scale third-party service, so the account itself is a **(founder decision)**, but no lock-in risk worth blocking on.
+Recommendation: use PostHog Cloud (US region) with the React Native SDK. Product analytics, funnels, retention, and feature flags in one tool, with an open-source self-host exit if needed. Check the current free tier before signup; launch volume should fit it. Approved by Salar 2026-12-13.
 
 Privacy-safe configuration (all required):
 
@@ -254,7 +254,7 @@ App Store privacy label impact: "Product Interaction" and "Identifiers (User ID)
 | Kora attestation and AI labels | Required before Kora ships |
 | Foreground location only | Background modes blocked in `app.json` |
 | Coarse location for the map | Client rounds to 3 decimals |
-| Precise location only for verification | Stored separately, purged on a schedule (founder decision on window) |
+| Precise location only for verification | Stored separately, purged after 30 days, venue kept |
 | Photos may contain bystanders | Private by default, no face recognition, opt-in public display |
 
 Also required for submission: privacy policy and terms at fuit.app, privacy labels, permission primers, account deletion, content reporting for user text (exhibit titles and notes).
@@ -275,15 +275,27 @@ Also required for submission: privacy policy and terms at fuit.app, privacy labe
 | App Store rejection (location, account deletion, 4.8, metadata) | Submit Jan 5 leaving room for one resubmission; ship-review checklist in `.claude/skills/fuit-standards` |
 | Recognition accuracy on glass, glare, 3D works | Geofence narrows candidates; pending status; multiple references; field test at 3 venues by Dec 31 |
 | Indoor GPS too weak for geofence | Building-level geofence with accuracy allowance; image match carries more weight indoors |
-| Spoofing and leaderboard abuse | Server scoring, hard fails, rate limits; no public leaderboard at launch |
+| Spoofing and leaderboard abuse | Server scoring, hard fails, rate limits; no public leaderboard until fake-capture checks are proven on real data (decided) |
 | Catalog gaps (outdoor art, display status drift) | NYC Open Data + Wikidata seed; review queue; provenance challenges |
 
-Decisions needed from Salar:
+Founder decisions (2026-12-13):
 
-1. Approve the capture and user data model (section 7).
-2. Precise location retention window (recommend 30 days, then venue or 110 m cell only).
-3. Embedding model and host.
-4. Streak cadence: daily vs weekly with daily lines (recommend weekly).
-5. Theatrum visibility: private plus unlisted link (recommend) vs public.
-6. PostHog account (recommend yes, with section 8 config).
-7. App Attest for device integrity (recommend yes; free, iOS-native).
+| # | Question | Answer |
+| --- | --- | --- |
+| 1 | Capture and user data model (section 7) | Approved |
+| 2 | Precise location retention | 30 days, then venue only |
+| 3 | Sign-in methods | Apple + Google at launch; email sign-in open (below) |
+| 4 | Embedding model and host | Open CLIP-family model on a hosted GPU endpoint |
+| 5 | Streak cadence | Weekly, with daily bonuses |
+| 6 | Theatrum visibility | Private, shareable by unlisted link |
+| 7 | User photos in shared exhibits | Opt-in per photo; licensed catalog image otherwise |
+| 8 | App Attest | Yes |
+| 9 | Public leaderboard | Not until fake-capture checks are proven |
+| 10 | NYC field testers | Salar, his brother, friends |
+| 11 | PostHog | Approved, config in section 8 |
+
+Still open: email sign-in. Recommendation: no email/password at launch; if needed, add email one-time codes (no passwords) in v1.1 with a transactional email provider.
+
+## 11. Planned after launch
+
+- **Local events feed** (requested 2026-12-13): exhibits, art shows, and openings near the user, gathered from web sources and user entries. Specified in its own PRD.

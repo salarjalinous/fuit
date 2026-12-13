@@ -2,7 +2,13 @@
 
 Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
 
-## 2026-12-13 PostHog for product analytics (proposed)
+## 2026-12-13 Founder decisions on the PRD
+- **Decision:** Approved: capture/user data model (PRD section 7); precise capture location kept 30 days then reduced to venue only; Sign in with Apple + Google at launch; open CLIP-family embeddings on a hosted GPU endpoint; weekly streaks; Theatrum private with unlisted links; user photos public only by per-photo opt-in; App Attest; no public leaderboard until anti-spoofing is proven.
+- **Alternatives:** Listed per item in `docs/PRD.md` sections 6 to 10.
+- **Why:** Privacy by default and launch scope. Email/password deferred: it adds password handling, reset email delivery, and abuse handling for little gain at launch.
+- **Reversibility:** Retention and streaks are easy to change. Data model is medium. Auth providers can be added later; removing one after launch strands accounts.
+
+## 2026-12-13 PostHog for product analytics (approved)
 - **Decision:** PostHog Cloud (US) via the React Native SDK, with GeoIP disabled, session replay off, touch autocapture off, a `before_send` filter that drops location-like properties, user id only for identify, and an in-app opt-out. Details in `docs/PRD.md` section 8.
 - **Alternatives:** Firebase Analytics, Amplitude, Mixpanel, Supabase-only event table.
 - **Why:** Funnels, retention, and feature flags in one tool; open source with a self-host exit; config gives us no precise location in events.
