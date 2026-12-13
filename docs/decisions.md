@@ -2,6 +2,12 @@
 
 Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
 
+## 2026-12-13 Brand fonts bundled with `@expo-google-fonts`
+- **Decision:** EB Garamond (400, 400 italic, 500) and Hanken Grotesk (400, 500, 600) load from `@expo-google-fonts/*` subpath imports in `app/_layout.tsx`, before the splash screen hides. A font load error falls back to system fonts instead of blocking launch.
+- **Alternatives:** Download fonts at runtime; copy TTFs into `assets/fonts`; iOS system serif.
+- **Why:** Offline from first launch, no extra network call, OFL licensed, and only the six weights we use are bundled.
+- **Reversibility:** Easy.
+
 ## 2026-12-13 Map falls back to NYC; EAS Update for JS fixes
 - **Decision:** The map searches 1.5 km around the user, then 5 km, then 5 km around Midtown, and says so when it falls back, so testers outside the seeded area still see works. `expo-updates` with channels per build profile and `runtimeVersion` policy `appVersion`, so JS-only fixes ship with `eas update` instead of a rebuild.
 - **Alternatives:** Viewport-based queries (better, belongs with the map redesign); rebuilding for every fix.

@@ -7,21 +7,45 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+import { Concepts } from '@/constants/design-concepts';
+
+/**
+ * Logbook palette (chosen by Salar 2026-12-13, docs/design/visual-concepts.md).
+ * Dark mode uses the Night chart surfaces with a lifted oxide accent.
+ * Source of truth for values and their contrast tests: design-concepts.ts.
+ */
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: Concepts.logbook.palette.text,
+    textSecondary: Concepts.logbook.palette.textSecondary,
+    background: Concepts.logbook.palette.background,
+    backgroundElement: Concepts.logbook.palette.raised,
+    backgroundSelected: '#E8E1D5',
+    drawing: Concepts.logbook.palette.drawing,
+    accent: Concepts.logbook.palette.accent,
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: Concepts.logbookDark.palette.text,
+    textSecondary: Concepts.logbookDark.palette.textSecondary,
+    background: Concepts.logbookDark.palette.background,
+    backgroundElement: Concepts.logbookDark.palette.raised,
+    backgroundSelected: '#2C2822',
+    drawing: Concepts.logbookDark.palette.drawing,
+    accent: Concepts.logbookDark.palette.accent,
   },
+} as const;
+
+/**
+ * Brand typefaces, loaded in app/_layout.tsx. Display: titles, artwork titles
+ * (italic) and quotes. UI: everything you tap or read in passing.
+ */
+export const BrandFonts = {
+  display: 'EBGaramond_500Medium',
+  displayRegular: 'EBGaramond_400Regular',
+  displayItalic: 'EBGaramond_400Regular_Italic',
+  ui: 'HankenGrotesk_400Regular',
+  uiMedium: 'HankenGrotesk_500Medium',
+  uiSemiBold: 'HankenGrotesk_600SemiBold',
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
