@@ -1,6 +1,6 @@
 # Visual concepts
 
-Status: decided 2026-12-13. Salar chose A. Logbook, with Night chart's colors as the dark mode. Next: brand-designer and mobile-engineer move the Logbook palettes and fonts into `app/src/constants/theme.ts`.
+Status: decided 2026-12-13. Salar chose A. Logbook, with Night chart's colors as the dark mode. The Logbook palettes and fonts are live in `app/src/constants/theme.ts` (`Colors`, `BrandFonts`).
 
 Canvas with all mockups: https://claude.ai/artifact/3ZdaTxcDSomiL28zZLxRNq (private to Salar). Palettes as code: `app/src/constants/design-concepts.ts`, with WCAG contrast tests in `app/src/lib/__tests__/design-concepts.test.ts`.
 
