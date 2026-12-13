@@ -8,6 +8,12 @@ Format: decision, alternatives, why, reversibility. Newest first. "Proposed" ent
 - **Why:** Funnels, retention, and feature flags in one tool; open source with a self-host exit; config gives us no precise location in events.
 - **Reversibility:** Easy. Events go through one wrapper module; swapping vendors means changing that module.
 
+## 2026-12-13 Agent team as in-repo Claude Code agents plus one standards skill
+- **Decision:** 24 agents in `.claude/agents/` (chief of staff, 7 department heads, 16 specialists) and a shared `fuit-standards` skill holding the rules, org chart, ship review, and risk register. Legal, sensitivity, and trust and safety reviewers are read-only. CI job `agents` validates names, reporting lines, the org chart, tool limits, and the no-em-dash rule.
+- **Alternatives:** A user-level plugin like the studio plugins; one large CLAUDE.md; a flatter team of about 10.
+- **Why:** In-repo files load in every session and every agent's thread on this repo with no install step, and change through pull requests. The headcount covers the launch risks specific to location, camera, user photos, and AI verification without duplicate roles. Subagents cannot start subagents, so heads plan and the main session dispatches.
+- **Reversibility:** Easy. Text files only; no runtime or data impact.
+
 ## 2026-12-13 Bundle identifier `app.fuit.mobile` (proposed)
 - **Decision:** iOS bundle ID and Android package `app.fuit.mobile`, matching the recommended `fuit.app` domain.
 - **Alternatives:** `com.fuithic.app`, `com.<founder>.fuit`.
