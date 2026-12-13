@@ -14,7 +14,7 @@ import { groupByPlace } from '@/lib/works/places';
 
 export default function MapScreen() {
   const { center, origin, loading } = useMapCenter();
-  const { works, source, error } = useNearbyWorks(center);
+  const { works, source, scope, focus, error } = useNearbyWorks(center);
   const places = useMemo(() => groupByPlace(works), [works]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const selected = places.find((p) => p.key === selectedKey) ?? null;
@@ -31,7 +31,8 @@ export default function MapScreen() {
     <ThemedView style={styles.container}>
       {hasMapboxToken ? (
         <WorksMap
-          center={center}
+          center={focus}
+          zoom={scope === 'city' ? 12 : 14}
           showUser={origin === 'device'}
           places={places}
           onSelectPlace={setSelectedKey}
@@ -46,6 +47,11 @@ export default function MapScreen() {
           {source === 'sample' ? (
             <ThemedText type="small" themeColor="textSecondary">
               Sample catalog (Supabase not connected)
+            </ThemedText>
+          ) : null}
+          {scope === 'city' && origin === 'device' ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              No works near you yet. Showing New York.
             </ThemedText>
           ) : null}
           {error ? <ThemedText type="small">Could not load works: {error}</ThemedText> : null}

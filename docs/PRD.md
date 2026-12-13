@@ -1,6 +1,6 @@
 # Fuit product requirements (PRD)
 
-Status: v1.1, 2026-12-13, founder decisions recorded (section 10). Owner: Salar. Ship target: live in the iOS App Store on **January 14, 2027** (32 days from this draft). Android follows after launch.
+Status: v1.2, 2026-12-13, founder decisions recorded (section 10); app structure proposed (section 5.1). Owner: Salar. Ship target: live in the iOS App Store on **January 14, 2027** (32 days from this draft). Android follows after launch.
 
 Items marked **(decided 2026-12-13)** were approved by Salar. Anything still marked **(founder decision)** is a proposal; per `AGENTS.md`, it needs sign-off before it is built.
 
@@ -19,8 +19,9 @@ Mission: get people to see real work in person in the age of AI, and build a tru
 | Map | Mapbox via `@rnmapbox/maps` |
 | Recognition | Image embeddings, nearest neighbor, pre-filtered by geofence |
 | Analytics | PostHog, privacy-safe config (section 8) |
-| MVP | Capture + The Line, NYC map, Nulla Dies, profile, basic Theatrum, internal provenance log |
-| Later | Kora, public provenance views, social, other cities, museum partnerships |
+| MVP | Capture + The Line, NYC map, Nulla Dies, profile, basic Theatrum, internal provenance log, Home with a daily brief, private field notes |
+| Tabs at launch | Home, Explore, Capture, Profile (Social joins in v1.1) |
+| Later | Social tab and public notes (v1.1), Kora, public provenance views, other cities, museum partnerships |
 
 ## 2. Problem
 
@@ -51,7 +52,7 @@ Out of scope for launch: museums and venues as customers (partnerships come late
 3. The app passes App Store review on first or second submission.
 4. Zero violations of the art-side rules.
 
-**Non-goals for Jan 14**: Android, social graph and feeds, public provenance pages, Kora, in-app purchases, cities beyond NYC, gallery-level indoor positioning.
+**Non-goals for Jan 14**: Android, social graph and feeds (v1.1), public notes on works (v1.1), public provenance pages, Kora, in-app purchases, cities beyond NYC, gallery-level indoor positioning.
 
 | Metric | Target (first 30 days) | Why |
 | --- | --- | --- |
@@ -78,7 +79,23 @@ Out of scope for launch: museums and venues as customers (partnerships come late
 | Artist showcase | Kora | Later | Requires attestation and AI labels |
 | Local art events feed | On now | Slim v1 if go on Jan 2, else v1.1 | Exhibitions and events near the user, refreshed nightly. Spec: `docs/specs/events-feed.md` |
 
-**Screens at launch**: onboarding (3 cards + permission primers), sign in, map, work detail, camera, capture result, collection, Theatrum (list, editor, view), profile, settings (privacy, analytics opt-out, delete account).
+| Home and daily brief | Home | Yes (proposed) | Sourced art-history quote or fact paired with a work on view in NYC. Spec: `docs/specs/app-structure.md` |
+| Field notes | Field note | Yes, private (decided 2026-12-13) | Beli-style reaction to the visit after the stamp; rates the visit, not the art |
+| Social feed | Social | v1.1 (founder decision) | Friends only, venue and day, 24 h delay, App Store 1.2 tooling |
+
+### 5.1 App structure (proposed 2026-12-13)
+
+After testing the first build, Salar asked for a Home tab that opens on a daily brief, plus Profile, Capture and exhibits, Social, and Explore tabs, and a separate artist mode. Full spec: `docs/specs/app-structure.md`.
+
+| Tab | Contents | Release |
+| --- | --- | --- |
+| Home | Daily brief, streak, near you, community totals, recent captures | v1 |
+| Explore | Map (moved here), list, venues, On now | v1 (On now gated Jan 2) |
+| Capture | Works in range, camera, stamp, field note, Theatrum builder | v1 |
+| Social | Friends' activity | v1.1 |
+| Profile | Captures, capture map, Your eye taste profile, collections, exhibits, settings; Kora mode switch later | v1 (globe in v1.1, Kora later) |
+
+**Screens at launch**: onboarding (3 cards + permission primers), sign in, Home, Explore (map, list, venue page, On now if go), work detail, works in range, camera, capture result, field note, Theatrum (list, editor, view), profile (capture map, Your eye, collections), settings (privacy, analytics opt-out, delete account).
 
 **Engineering vs art tension, flagged:** the "Pokemon Go" framing pulls toward volume (capture everything, fast). The museum side pulls toward slow looking and context. Resolution: points reward *first* capture of a work and *variety* (new venues, new periods), not repeated shooting, and the work detail screen shows context before and after capture. The capture result screen invites a second look ("Look closer: ...") with one sourced fact.
 
@@ -209,6 +226,8 @@ Additions **(approved 2026-12-13; column details may change in implementation PR
 | `provenance_events` | `id`, `work_id`, `capture_id`, `kind` (corroborate, challenge), `observed_status`, `cell`, `confidence` | None (internal) |
 | `exhibits`, `exhibit_items` | title, intro, visibility, share token; ordered `capture_id`, note | Owner read/write; shared via token RPC |
 | `review_queue` | missing works, challenges, sensitivity flags | None (internal) |
+| `daily_briefs` (proposed) | `publish_on`, `city`, `kind`, `body`, `attribution`, `source_citation`, `work_id` | Read published rows |
+| `capture_notes` (approved 2026-12-13) | `capture_id`, `user_id`, `reaction`, `feelings`, `body`, `visibility` default private | Own rows only |
 
 API surface (Supabase RPC and Edge Functions):
 
@@ -296,6 +315,17 @@ Founder decisions (2026-12-13):
 | 11 | PostHog | Approved, config in section 8 |
 
 
+Open founder decisions from the app structure review (2026-12-13), details in `docs/specs/app-structure.md`:
+
+| # | Question | Recommendation |
+| --- | --- | --- |
+| 12 | Social tab at launch or v1.1 | v1.1 (Feb 11): needs App Store 1.2 tooling, age gating and location-exposure safeguards the Jan 5 freeze can't absorb |
+| 13 | Field note shape and `capture_notes` table | **Decided 2026-12-13:** rate the visit, not the art. Visit reaction (Moved me / Glad I saw it / Not for me) plus feelings and text, private; no star ratings on artworks. `capture_notes` approved |
+| 14 | Public per-work stats (`work_stats`) | Capture counts and, at 10+ notes, aggregate reactions; no rankings |
+| 15 | Minimum age once social ships | 18+ for social features at first, via Declared Age Range |
+
 ## 11. Planned after launch
 
+- **v1.1 (Feb 11)**: Social tab (friends only, delayed, venue level), others' notes on works with moderation, capture globe.
+- **Later**: Kora artist mode as a Profile mode switch, LLM-written taste profile.
 - **Local events feed** (requested 2026-12-13): exhibits, art shows, and openings near the user, gathered from web sources and user entries. Specified in its own PRD.
