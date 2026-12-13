@@ -2,6 +2,12 @@
 
 Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
 
+## 2026-12-13 Local art events feed ships in v1.1, built on venue feeds (proposed)
+- **Decision:** The "On now" events feed is specced in `docs/specs/events-feed.md` and targeted for v1.1 (Feb 11, 2027), not the Jan 14 build. Nightly Supabase Cron ingestion from venue iCal/RSS/JSON-LD feeds and NYC Open Data; web search only discovers leads that must be confirmed on the venue's own page. Pull to refresh reads stored results. Images only with a recorded license; otherwise a typographic card. User submissions come in a later phase with moderation and a DMCA agent.
+- **Alternatives:** Ship in v1; a slim read-only v1 (kept as a Jan 2 stretch option); live web search on every refresh; scraping flyers and aggregator sites; Eventbrite (public search API shut down in 2019) or the Artsy public API (being retired).
+- **Why:** Protects the capture milestone. Official feeds are more accurate and legally safer than scraping. Flyers and venue prose are copyrighted.
+- **Reversibility:** Easy until the events migration lands; the schema is additive and isolated from captures and users.
+
 ## 2026-12-13 Agent team as in-repo Claude Code agents plus one standards skill
 - **Decision:** 24 agents in `.claude/agents/` (chief of staff, 7 department heads, 16 specialists) and a shared `fuit-standards` skill holding the rules, org chart, ship review, and risk register. Legal, sensitivity, and trust and safety reviewers are read-only. CI job `agents` validates names, reporting lines, the org chart, tool limits, and the no-em-dash rule.
 - **Alternatives:** A user-level plugin like the studio plugins; one large CLAUDE.md; a flatter team of about 10.
