@@ -1,22 +1,20 @@
 import { useEffect, useState } from 'react';
 
-import { DEFAULT_RADIUS_M, type NearbyWork } from '@/lib/works/nearby';
-import { getNearbyWorks, type NearbyResult } from '@/lib/works/repository';
+import { discoverWorks, type DiscoverResult } from '@/lib/works/discover';
+import { getNearbyWorks } from '@/lib/works/repository';
 import type { LatLng } from '@/lib/works/types';
 
-export function useNearbyWorks(center: LatLng, radiusM = DEFAULT_RADIUS_M) {
-  const [works, setWorks] = useState<NearbyWork[]>([]);
-  const [source, setSource] = useState<NearbyResult['source'] | null>(null);
+export function useNearbyWorks(center: LatLng) {
+  const [result, setResult] = useState<DiscoverResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { latitude, longitude } = center;
 
   useEffect(() => {
     let cancelled = false;
-    getNearbyWorks({ latitude, longitude }, radiusM)
+    discoverWorks({ latitude, longitude }, getNearbyWorks)
       .then((r) => {
         if (cancelled) return;
-        setWorks(r.works);
-        setSource(r.source);
+        setResult(r);
         setError(null);
       })
       .catch((e: unknown) => {
@@ -25,7 +23,13 @@ export function useNearbyWorks(center: LatLng, radiusM = DEFAULT_RADIUS_M) {
     return () => {
       cancelled = true;
     };
-  }, [latitude, longitude, radiusM]);
+  }, [latitude, longitude]);
 
-  return { works, source, error };
+  return {
+    works: result?.works ?? [],
+    source: result?.source ?? null,
+    scope: result?.scope ?? null,
+    focus: result?.focus ?? center,
+    error,
+  };
 }

@@ -1,10 +1,11 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 
+import { NYC_CENTER } from '@/lib/works/discover';
 import type { LatLng } from '@/lib/works/types';
 
 /** Midtown Manhattan: used when location is off or denied. */
-export const NYC_DEFAULT_CENTER: LatLng = { latitude: 40.7616, longitude: -73.9776 };
+export const NYC_DEFAULT_CENTER: LatLng = NYC_CENTER;
 
 export type MapCenterState = {
   center: LatLng;

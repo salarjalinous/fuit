@@ -12,20 +12,21 @@ export const hasMapboxToken = Boolean(token);
 
 type Props = {
   center: LatLng;
+  zoom?: number;
   showUser: boolean;
   places: readonly Place[];
   onSelectPlace: (key: string) => void;
 };
 
-export function WorksMap({ center, showUser, places, onSelectPlace }: Props) {
+export function WorksMap({ center, zoom = 14, showUser, places, onSelectPlace }: Props) {
   const shape = useMemo(() => placesToGeoJSON(places), [places]);
 
   return (
     <MapView style={StyleSheet.absoluteFill} scaleBarEnabled={false} logoEnabled attributionEnabled>
       <Camera
-        defaultSettings={{ centerCoordinate: [center.longitude, center.latitude], zoomLevel: 14 }}
+        defaultSettings={{ centerCoordinate: [center.longitude, center.latitude], zoomLevel: zoom }}
         centerCoordinate={[center.longitude, center.latitude]}
-        zoomLevel={14}
+        zoomLevel={zoom}
         animationDuration={600}
       />
       {showUser && <LocationPuck puckBearingEnabled={false} />}
