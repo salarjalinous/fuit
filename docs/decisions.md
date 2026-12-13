@@ -2,6 +2,12 @@
 
 Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
 
+## 2026-12-13 PostHog for product analytics (proposed)
+- **Decision:** PostHog Cloud (US) via the React Native SDK, with GeoIP disabled, session replay off, touch autocapture off, a `before_send` filter that drops location-like properties, user id only for identify, and an in-app opt-out. Details in `docs/PRD.md` section 8.
+- **Alternatives:** Firebase Analytics, Amplitude, Mixpanel, Supabase-only event table.
+- **Why:** Funnels, retention, and feature flags in one tool; open source with a self-host exit; config gives us no precise location in events.
+- **Reversibility:** Easy. Events go through one wrapper module; swapping vendors means changing that module.
+
 ## 2026-12-13 Bundle identifier `app.fuit.mobile` (proposed)
 - **Decision:** iOS bundle ID and Android package `app.fuit.mobile`, matching the recommended `fuit.app` domain.
 - **Alternatives:** `com.fuithic.app`, `com.<founder>.fuit`.
