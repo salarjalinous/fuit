@@ -4,19 +4,28 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "base": {
+      "env": {
+        "EXPO_PUBLIC_MAPBOX_TOKEN": "pk.eyJ1Ijoic2FsYXJqYWxpbm91cyIsImEiOiJjbXhtZDRkNWUxZ2oxMnlvaXd6OWM0MHF0In0.07n789s3uQl3JT6pU8doGw",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_wXuBhUvznhvmcYikbbVCxuf6tqreVCwscpd3WQCQBhky"
+      }
+    },
     "development": {
+      "extends": "base",
       "developmentClient": true,
       "distribution": "internal",
+      "environment": "development",
       "env": {
         "APP_VARIANT": "development"
-      },
-      "environment": "development"
+      }
     },
     "preview": {
+      "extends": "base",
       "distribution": "internal",
       "environment": "preview"
     },
     "production": {
+      "extends": "base",
       "autoIncrement": true,
       "environment": "production"
     }
