@@ -91,3 +91,15 @@ Format: decision, alternatives, why, reversibility. Newest first. "Proposed" ent
 - **Alternatives:** Bare React Native; Expo Go only.
 - **Why:** Mapbox and capture need native modules. EAS builds iOS without a Mac.
 - **Reversibility:** Hard after launch, easy now.
+
+## 2026-12-13 Four native tabs at launch, Social fifth in v1.1 (proposed)
+- **Decision:** Tab bar is Home, Explore, Capture, Profile at launch; Social joins as the fifth tab in v1.1. Capture is a tab that opens on works in range; Theatrum building lives there. The map moves to Explore. Kora is a Profile mode switch. Spec: `docs/specs/app-structure.md`.
+- **Alternatives:** Five tabs with Social at launch; raised center camera button; separate Exhibits tab; Kora as a tab.
+- **Why:** iOS caps tab bars at five and `NativeTabs` has no raised button; HIG treats tabs as places. Social adds App Store 1.2 moderation, age gating and location-exposure work that does not fit before the Jan 5 freeze.
+- **Reversibility:** Easy. Tabs are one file (`app/src/components/app-tabs.tsx`).
+
+## 2026-12-13 Field notes rate the visit, not the artwork (proposed, founder decision)
+- **Decision:** After a capture, an optional field note records a reaction to the visit, up to three feeling words, how it was shown, and 280 characters of text. Private by default. No star ratings on artworks. Sensitive works get a context prompt only.
+- **Alternatives:** Beli-style 1 to 5 scores on the work; scores on piece, showing and setting.
+- **Why:** Scoring artworks turns art into a ranked product and pushes popularity into rarity and points. Rating the visit keeps the Beli loop and the art-side rules.
+- **Reversibility:** Medium once notes exist (columns can be added; changing meaning of stored ratings is hard).
