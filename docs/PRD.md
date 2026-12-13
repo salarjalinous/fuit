@@ -320,11 +320,11 @@ Open founder decisions from the app structure review (2026-12-13), details in `d
 | # | Question | Recommendation |
 | --- | --- | --- |
 | 12 | Social tab at launch or v1.1 | **Decided 2026-12-13: at launch.** Friends only, with App Store 1.2 tooling and the safety defaults in `docs/specs/app-structure.md` section 7 |
-| 12a | Social safety defaults and data model (`follows`, `blocks`, `content_reports`, profile visibility) | Approve as specced |
-| 12b | Launch moderator | Salar plus one backup, email alert per report |
+| 12a | Social safety defaults and data model (`follows`, `blocks`, `content_reports`, profile visibility) | **Decided 2026-12-13: approved as specced** |
+| 12b | Launch moderator | **Decided 2026-12-13:** Salar plus one backup, email alert per report |
 | 13 | Field note shape and `capture_notes` table | **Decided 2026-12-13:** rate the visit, not the art. Visit reaction (Moved me / Glad I saw it / Not for me) plus feelings and text, private; no star ratings on artworks. `capture_notes` approved |
 | 14 | Public per-work stats (`work_stats`) | Capture counts and, at 10+ notes, aggregate reactions; no rankings |
-| 15 | Minimum age for social features | 18+ at first, via Declared Age Range |
+| 15 | Minimum age for social features | **Decided 2026-12-13:** 18+ at first, via Declared Age Range |
 
 ## 11. Planned after launch
 

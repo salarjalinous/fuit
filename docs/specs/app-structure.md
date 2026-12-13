@@ -115,16 +115,16 @@ Sensitive works (human remains, sacred, contested, `needs_review`): no reaction 
 
 What ships: a Social tab with an activity feed of people you follow (captures, new exhibits shared to friends, streak milestones), other users' profiles, follow requests, follower and following lists, find friends by username, and a share toggle on each field note ("Share with friends"). Strangers' activity and public takeaways on works stay in v1.1.
 
-Safe defaults (general-counsel, chief-curator) **(founder decision: approve as a set)**:
+Safe defaults (general-counsel, chief-curator) **(approved by Salar 2026-12-13)**:
 - Friends only: a follow needs approval (private account by default), so only approved followers see activity. Sharing is on per capture with a "hide from activity" switch; notes share only when toggled.
 - Venue and day only. Never the time, never a point, never outdoor-work coordinates tied to a person.
 - Posted at least 24 hours after the capture. No "people near you now".
 - Sensitive works and free-text notes that are not linked to a catalog work never appear.
-- No social for users under 18 at first; age gate via Apple's Declared Age Range API **(founder decision: minimum age)**. Under-18s get the solo game with the Social tab showing an explainer.
+- No social for users under 18 at first; age gate via Apple's Declared Age Range API **(18+, decided 2026-12-13)**. Under-18s get the solo game with the Social tab showing an explainer.
 - Username is the only identity shown. No real names, contacts upload, or phone-number matching at launch.
 - App Store 1.2 tooling before launch: text filter on usernames, notes, exhibit titles; report on every item and profile; block (hides both ways, removes follow); moderation queue with removal within 24 h; in-app terms acceptance before first post; published contact at fuit.app and in Settings; DMCA agent registered.
 - Age rating: answer yes to user-generated content and social; expect 13+ or 16+ on Apple's current scale.
-- Moderator at launch **(founder decision)**: recommended Salar plus one backup, with an email alert on each report and a simple admin view.
+- Moderator at launch **(decided 2026-12-13)**: Salar plus one backup, with an email alert on each report and a simple admin view.
 - Before ship: privacy policy and terms updated for social, attorney review recommended (founder decision on spend), and security-trust-lead plus platform-policy-reviewer sign-off in the ship review.
 
 ## 8. Profile
@@ -164,7 +164,7 @@ Later (v1.2+): artist profile (Kora), artist work upload with attestation.
 | `capture_notes` | `capture_id` PK/FK, `user_id`, `reaction` (moved, glad, not_for_me), `feelings text[]` (max 3, fixed list), `shown` flags, `body` (max 280), `visibility` default `private`, `created_at` | **Approved 2026-12-13** |
 | `work_stats(work_id)` RPC | Verified capture count, distinct capturers, reaction shares only when 10+ notes; no names or timestamps beyond "last seen" day | **Founder decision** (publishes aggregates of user activity) |
 | `my_taste()` RPC | Computed from own captures joined to works | None (reads own rows) |
-| v1: `follows` (`follower_id`, `followee_id`, `status` requested/accepted), `blocks`, `content_reports` (`reporter_id`, `target_kind`, `target_id`, `reason`, `status`), `moderation_actions`; `profiles` gains `visibility` (default private), `bio`, `terms_accepted_at`, `age_band`; `capture_notes.visibility` gains `friends`; `activity` view built from shared captures at least 24 h old, venue and day only | | **Founder decision** (users data model) |
+| v1: `follows` (`follower_id`, `followee_id`, `status` requested/accepted), `blocks`, `content_reports` (`reporter_id`, `target_kind`, `target_id`, `reason`, `status`), `moderation_actions`; `profiles` gains `visibility` (default private), `bio`, `terms_accepted_at`, `age_band`; `capture_notes.visibility` gains `friends`; `activity` view built from shared captures at least 24 h old, venue and day only | | **Approved 2026-12-13** |
 | Later: `artist_works` | `owner_id`, `image_path`, `attest_owned`, `ai_generated`, `status` | **Founder decision** at Kora |
 
 Deletion: `delete_account` also removes `capture_notes`.
@@ -201,7 +201,7 @@ Social adds S1 to S9 below, about 14 more engineering days in parallel.
 
 | # | Owner | Task | Depends on | Parallel |
 | --- | --- | --- | --- | --- |
-| S1 | backend-engineer | `follows`, `blocks`, profile visibility migration, RLS so blocked users see nothing, pgTAP tests | Founder approval | Yes |
+| S1 | backend-engineer | `follows`, `blocks`, profile visibility migration, RLS so blocked users see nothing, pgTAP tests | None (approved) | Yes |
 | S2 | backend-engineer | `activity` RPC: accepted followers only, 24 h delay, venue and day only, sensitive works excluded, blocks honored; tests for each rule | S1, captures migration | After S1 |
 | S3 | backend-engineer | `content_reports`, `moderation_actions`, text filter Edge Function (word list plus model check) on usernames, notes, exhibit titles | S1 | Yes |
 | S4 | mobile-engineer | Social tab: feed, empty state ("Find friends by username"), profile view, follow requests | T1, S2 | After S2 |
