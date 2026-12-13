@@ -2,6 +2,18 @@
 
 Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
 
+## 2026-12-13 Database migrations deploy through a manual GitHub workflow
+- **Decision:** `Deploy database` workflow runs `supabase db push` (CLI pinned to 3.6.0) against the hosted project using the `SUPABASE_DB_URL` secret (session pooler, IPv4). Dry run by default; "Apply" must be checked. Applied versions are tracked in `supabase_migrations.schema_migrations`.
+- **Alternatives:** Pasting SQL in the dashboard editor; `supabase link` with an access token; Supabase GitHub integration (branching, paid).
+- **Why:** No SQL copy-paste, no secrets on laptops, each migration runs once, and the founder only adds one secret.
+- **Reversibility:** Easy. The migrations folder is plain SQL that any tool can apply.
+
+## 2026-12-13 PostHog wired through `src/lib/analytics`
+- **Decision:** One wrapper module creates the client from `EXPO_PUBLIC_POSTHOG_KEY` with the PRD section 8 settings (`disableGeoip`, no session replay, no touch or automatic screen capture, `identified_only` profiles) and a `before_send` hook that strips location-like keys at any depth, including person properties. Screens are sent as route paths without params. No key means no analytics.
+- **Alternatives:** PostHogProvider with an inline key and default autocapture.
+- **Why:** Privacy rules live in one tested place; vendor swap stays a one-module change.
+- **Reversibility:** Easy.
+
 ## 2026-12-13 Events feed: slim v1 gated on Jan 2, built on venue feeds
 - **Decision:** Salar chose a slim read-only "On now" feed for v1 (spec `docs/specs/events-feed.md`), shipped behind a flag only if capture and Theatrum are on track at the Jan 2 go/no-go; otherwise it ships in v1.1 (Feb 11, 2027). Slim scope: venue feeds and NYC Parks only, no web search, no submissions. Salar approved the events data model (spec section 5) as written on 2026-12-13, including the submission and report tables for a later phase. Nightly Supabase Cron ingestion from venue iCal/RSS/JSON-LD feeds and NYC Open Data; web search only discovers leads that must be confirmed on the venue's own page. Pull to refresh reads stored results. Images only with a recorded license; otherwise a typographic card. User submissions come in a later phase with moderation and a DMCA agent.
 - **Alternatives:** Full feature in v1; v1.1 only (Claude's recommendation); live web search on every refresh; scraping flyers and aggregator sites; Eventbrite (public search API shut down in 2019) or the Artsy public API (being retired).
