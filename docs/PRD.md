@@ -80,7 +80,7 @@ Out of scope for launch: museums and venues as customers (partnerships come late
 | Local art events feed | On now | Slim v1 if go on Jan 2, else v1.1 | Exhibitions and events near the user, refreshed nightly. Spec: `docs/specs/events-feed.md` |
 
 | Home and daily brief | Home | Yes (proposed) | Sourced art-history quote or fact paired with a work on view in NYC. Spec: `docs/specs/app-structure.md` |
-| Field notes | Field note | Yes, private (founder decision) | Beli-style reaction to the visit after the stamp; rates the visit, not the art |
+| Field notes | Field note | Yes, private (decided 2026-12-13) | Beli-style reaction to the visit after the stamp; rates the visit, not the art |
 | Social feed | Social | v1.1 (founder decision) | Friends only, venue and day, 24 h delay, App Store 1.2 tooling |
 
 ### 5.1 App structure (proposed 2026-12-13)
@@ -227,7 +227,7 @@ Additions **(approved 2026-12-13; column details may change in implementation PR
 | `exhibits`, `exhibit_items` | title, intro, visibility, share token; ordered `capture_id`, note | Owner read/write; shared via token RPC |
 | `review_queue` | missing works, challenges, sensitivity flags | None (internal) |
 | `daily_briefs` (proposed) | `publish_on`, `city`, `kind`, `body`, `attribution`, `source_citation`, `work_id` | Read published rows |
-| `capture_notes` (founder decision) | `capture_id`, `user_id`, `reaction`, `feelings`, `body`, `visibility` default private | Own rows only |
+| `capture_notes` (approved 2026-12-13) | `capture_id`, `user_id`, `reaction`, `feelings`, `body`, `visibility` default private | Own rows only |
 
 API surface (Supabase RPC and Edge Functions):
 
@@ -320,7 +320,7 @@ Open founder decisions from the app structure review (2026-12-13), details in `d
 | # | Question | Recommendation |
 | --- | --- | --- |
 | 12 | Social tab at launch or v1.1 | v1.1 (Feb 11): needs App Store 1.2 tooling, age gating and location-exposure safeguards the Jan 5 freeze can't absorb |
-| 13 | Field note shape and `capture_notes` table | Visit reaction (Moved me / Glad I saw it / Not for me) plus feelings and text, private; no star ratings on artworks |
+| 13 | Field note shape and `capture_notes` table | **Decided 2026-12-13:** rate the visit, not the art. Visit reaction (Moved me / Glad I saw it / Not for me) plus feelings and text, private; no star ratings on artworks. `capture_notes` approved |
 | 14 | Public per-work stats (`work_stats`) | Capture counts and, at 10+ notes, aggregate reactions; no rankings |
 | 15 | Minimum age once social ships | 18+ for social features at first, via Declared Age Range |
 
