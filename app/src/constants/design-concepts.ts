@@ -1,7 +1,7 @@
 /**
  * Visual concept palettes from docs/design/visual-concepts.md.
- * Proposals only: nothing in the app reads these until Salar picks a direction,
- * then the chosen palette moves into theme.ts.
+ * Salar chose Logbook (light) with Logbook dark on 2026-12-13. Those two palettes
+ * move into theme.ts next; Night chart and Strata stay here for reference.
  *
  * Roles:
  * - background: flat screen ground. raised: tappable surfaces, sheets, tab bar.
@@ -27,7 +27,7 @@ export type Concept = {
 };
 
 export const Concepts = {
-  /** A. Recommended. Field journal: paper, ink, oxide red. */
+  /** A. Chosen. Field journal: paper, ink, oxide red. */
   logbook: {
     name: 'Logbook',
     displayFont: 'EB Garamond',

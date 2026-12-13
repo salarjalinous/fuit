@@ -1,6 +1,6 @@
 # Visual concepts
 
-Status: proposed, 2026-12-13. Salar picks a direction; brand-designer then turns it into the app theme.
+Status: decided 2026-12-13. Salar chose A. Logbook, with Night chart's colors as the dark mode. Next: brand-designer and mobile-engineer move the Logbook palettes and fonts into `app/src/constants/theme.ts`.
 
 Canvas with all mockups: https://claude.ai/artifact/3ZdaTxcDSomiL28zZLxRNq (private to Salar). Palettes as code: `app/src/constants/design-concepts.ts`, with WCAG contrast tests in `app/src/lib/__tests__/design-concepts.test.ts`.
 
@@ -61,5 +61,4 @@ Design lead and chief curator reviewed the mockups. These now apply to whichever
 
 ## Open for Salar
 
-1. Pick a direction: A (recommended), B, C, or a mix.
-2. Dark mode at launch, or light only for v1.
+1. Dark mode at launch, or light only for v1.
