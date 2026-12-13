@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgis/postgis:16-3.4
+        image: postgis/postgis:16-3.6
         env:
           POSTGRES_PASSWORD: postgres
         ports: ['5432:5432']
@@ -64,7 +64,7 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
-      # The PostGIS image has no pgvector; Supabase ships both.
+      # The PostGIS image has no pgvector; Supabase ships both. 16-3.6 is on a Debian release the PGDG apt repo still serves.
       - name: Install pgvector in the database container
         run: docker exec ${{ job.services.postgres.id }} bash -c "apt-get update -qq && apt-get install -y -qq postgresql-16-pgvector"
       - run: scripts/test-db.sh
