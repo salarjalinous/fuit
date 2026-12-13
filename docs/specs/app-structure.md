@@ -90,7 +90,7 @@ Map / List / On now switch at top.
 1. Capture tab opens on **Works in range** (works whose geofence contains the coarse fix) and an "Open camera" button. Out of range: nearest three works with distance and a link to Explore.
 2. Camera, verifying, stamp, as in PRD 6.2.
 3. **Field note** sheet slides up after the stamp. About 10 seconds; Skip is always visible:
-   - Reaction to the visit, one tap: Moved me / Glad I saw it / Not for me **(founder decision: reaction vs star ratings)**
+   - Reaction to the visit, one tap: Moved me / Glad I saw it / Not for me **(decided 2026-12-13)**
    - Up to 3 feeling words from a fixed list of 12 (awed, calm, curious, unsettled, joyful, moved, puzzled, inspired, nostalgic, overwhelmed, peaceful, surprised)
    - How it was shown, optional: Quiet / Busy, Well lit / Hard to see
    - Optional text, 280 characters
@@ -151,7 +151,7 @@ Later (v1.2+): artist profile (Kora), artist work upload with attestation.
 | Change | Key columns | Approval |
 | --- | --- | --- |
 | `daily_briefs` | `publish_on` date unique per city, `city`, `kind` (quote, fact), `body`, `attribution`, `source_citation`, `source_url`, `work_id` FK, `status` | Catalog content, no founder approval needed |
-| `capture_notes` | `capture_id` PK/FK, `user_id`, `reaction` (moved, glad, not_for_me), `feelings text[]` (max 3, fixed list), `shown` flags, `body` (max 280), `visibility` default `private`, `created_at` | **Founder decision** (captures data model) |
+| `capture_notes` | `capture_id` PK/FK, `user_id`, `reaction` (moved, glad, not_for_me), `feelings text[]` (max 3, fixed list), `shown` flags, `body` (max 280), `visibility` default `private`, `created_at` | **Approved 2026-12-13** |
 | `work_stats(work_id)` RPC | Verified capture count, distinct capturers, reaction shares only when 10+ notes; no names or timestamps beyond "last seen" day | **Founder decision** (publishes aggregates of user activity) |
 | `my_taste()` RPC | Computed from own captures joined to works | None (reads own rows) |
 | v1.1: `follows`, `blocks`, `content_reports`; `profiles` gains `visibility`, `bio`, `avatar_path` | | **Founder decision** at v1.1 |
@@ -181,7 +181,7 @@ Analytics: `field_note_saved` (reaction, feeling count, has_text; no text), `bri
 | T3 | provenance-researcher, chief-curator, sensitivity-reviewer | 60 briefs with citations and NYC pairings, plus 10 backups | `seed/data/daily-briefs.json` | T2 schema | Yes |
 | T4 | mobile-engineer | Home: brief card with cache and fallback, sections, empty states | `app/src/app/index.tsx`, `app/src/components/home/*` | T1, T2 | After T1 |
 | T5 | mobile-engineer | Explore: Map / List switch, venue page; On now slot | `app/src/app/explore.tsx` | T1 | With T4 |
-| T6 | backend-engineer | `capture_notes` table, `work_stats` and `my_taste` RPCs, tests (10-note floor, sensitive exclusion, private by default) | migrations, tests | Founder approval, captures migration | Yes |
+| T6 | backend-engineer | `capture_notes` table, `work_stats` and `my_taste` RPCs, tests (10-note floor, sensitive exclusion, private by default) | migrations, tests | Captures migration; `work_stats` still needs founder approval | Yes |
 | T7 | mobile-engineer | Field note sheet after stamp; stats on work detail | capture components | T6, capture flow (Dec 29) | After Dec 29 |
 | T8 | mobile-engineer | Profile: capture map snapped to venues, Your eye templates | `app/src/app/profile.tsx` | T6 | After T6 |
 | T9 | ux-designer, design-lead | Layouts and empty states for all tabs in the chosen visual direction | `docs/design/` | Visual concepts thread | Start now |
