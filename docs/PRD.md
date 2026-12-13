@@ -187,7 +187,7 @@ Named for Teniers' Theatrum Pictorium (1660), the first illustrated catalogue of
 
 ### 6.8 Profile and account
 
-Username (shown in stamps), capture count, points, streak, collections, settings. Sign in with Apple and Google at launch (Apple 4.8 satisfied by Sign in with Apple). Email sign-in is an open question (section 10). In-app account deletion that deletes captures, photos, and ledger rows (App Store 5.1.1(v)). Analytics opt-out toggle.
+Username (shown in stamps), capture count, points, streak, collections, settings. Sign in with Apple and Google at launch (Apple 4.8 satisfied by Sign in with Apple). Email sign-in is not offered at launch; email one-time codes are a v1.1 option. In-app account deletion that deletes captures, photos, and ledger rows (App Store 5.1.1(v)). Analytics opt-out toggle.
 
 ### 6.9 Kora (later)
 
@@ -285,7 +285,7 @@ Founder decisions (2026-12-13):
 | --- | --- | --- |
 | 1 | Capture and user data model (section 7) | Approved |
 | 2 | Precise location retention | 30 days, then venue only |
-| 3 | Sign-in methods | Apple + Google at launch; email sign-in open (below) |
+| 3 | Sign-in methods | Apple + Google only at launch; email one-time codes possible in v1.1 |
 | 4 | Embedding model and host | Open CLIP-family model on a hosted GPU endpoint |
 | 5 | Streak cadence | Weekly, with daily bonuses |
 | 6 | Theatrum visibility | Private, shareable by unlisted link |
@@ -295,7 +295,6 @@ Founder decisions (2026-12-13):
 | 10 | NYC field testers | Salar, his brother, friends |
 | 11 | PostHog | Approved, config in section 8 |
 
-Still open: email sign-in. Recommendation: no email/password at launch; if needed, add email one-time codes (no passwords) in v1.1 with a transactional email provider.
 
 ## 11. Planned after launch
 

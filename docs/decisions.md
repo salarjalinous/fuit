@@ -9,7 +9,7 @@ Format: decision, alternatives, why, reversibility. Newest first. "Proposed" ent
 - **Reversibility:** Easy until the events migration lands; the schema is additive and isolated from captures and users.
 
 ## 2026-12-13 Founder decisions on the PRD
-- **Decision:** Approved: capture/user data model (PRD section 7); precise capture location kept 30 days then reduced to venue only; Sign in with Apple + Google at launch; open CLIP-family embeddings on a hosted GPU endpoint; weekly streaks; Theatrum private with unlisted links; user photos public only by per-photo opt-in; App Attest; no public leaderboard until anti-spoofing is proven.
+- **Decision:** Approved: capture/user data model (PRD section 7); precise capture location kept 30 days then reduced to venue only; Sign in with Apple + Google only at launch (no email/password; email one-time codes possible in v1.1); open CLIP-family embeddings on a hosted GPU endpoint; weekly streaks; Theatrum private with unlisted links; user photos public only by per-photo opt-in; App Attest; no public leaderboard until anti-spoofing is proven.
 - **Alternatives:** Listed per item in `docs/PRD.md` sections 6 to 10.
 - **Why:** Privacy by default and launch scope. Email/password deferred: it adds password handling, reset email delivery, and abuse handling for little gain at launch.
 - **Reversibility:** Retention and streaks are easy to change. Data model is medium. Auth providers can be added later; removing one after launch strands accounts.
