@@ -59,6 +59,6 @@ Design lead and chief curator reviewed the mockups. These now apply to whichever
 - Names in [brackets] and all counts are placeholders.
 - The daily brief quote is from Van Gogh's letter to his sister Willemien, September 1888 (letter 678, vangoghletters.org). Check the exact wording against the source before it ships.
 
-## Open for Salar
+## Dark mode
 
-1. Dark mode at launch, or light only for v1.
+Light and dark both ship at launch, following the system setting (decided 2026-12-13, reversible).
