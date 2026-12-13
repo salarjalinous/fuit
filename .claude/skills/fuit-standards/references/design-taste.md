@@ -29,6 +29,10 @@ Fuit is about real, handmade work. The interface should feel made by a person wi
 | 19 | Gradient backgrounds | Flat, calm backgrounds that do not compete with the art |
 | 20 | Periods at the end of titles and headings | No trailing period |
 
+## Brand direction
+
+Early direction, to be fleshed out: explorers, voyagers, and treasure hunters, rooted in the universe and in art history. Mood references are Co-Star, Uncharted and Indiana Jones, and voyages and ships. They set the feeling only and are never copied. Read `docs/design/brand-direction.md` before any brand or UI work.
+
 ## Fuit-specific
 
 - Artwork images are never cropped into odd shapes, tinted, blurred as decoration, or overlaid with text.

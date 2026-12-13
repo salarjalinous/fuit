@@ -89,7 +89,7 @@ Next: <agent that should review or continue>
 
 ## Design taste
 
-Every screen, store asset, and marketing visual follows `references/design-taste.md`: avoid AI design slop (pills everywhere, eyebrows, gradients, ALL CAPS subtitles, bordered card soup, periods in titles, and the rest of the list). Strong guideline, not absolute; Salar's templates and mood boards in `docs/design/inspiration/` outrank it once they exist.
+Every screen, store asset, and marketing visual follows `references/design-taste.md`: avoid AI design slop (pills everywhere, eyebrows, gradients, ALL CAPS subtitles, bordered card soup, periods in titles, and the rest of the list). Strong guideline, not absolute; Salar's templates and mood boards in `docs/design/inspiration/` outrank it once they exist. Early brand direction (explorers, voyagers, treasure hunters rooted in the universe and art history): `docs/design/brand-direction.md`.
 
 ## Schedule anchors
 
