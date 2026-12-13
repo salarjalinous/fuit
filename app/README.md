@@ -1,0 +1,11 @@
+# Fuit app
+
+Expo SDK 58, TypeScript, Expo Router (routes in `src/app/`). See the repo `README.md` and `docs/setup.md`.
+
+```bash
+npm install
+npm run lint && npm run typecheck && npm test
+npx expo start   # with a development build installed on your device
+```
+
+Environment (copy `.env.example` to `.env.local`): `EXPO_PUBLIC_MAPBOX_TOKEN`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Without them the app uses the sample catalog in `src/lib/works/sample-works.ts` and a list view.

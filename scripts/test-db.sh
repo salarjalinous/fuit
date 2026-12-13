@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Creates a fresh database (from template0, so no preinstalled extensions, like a new
+# Supabase project), applies every migration, and runs the SQL tests.
+# Usage: DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres scripts/test-db.sh
+# DATABASE_URL is only used to create and drop the throwaway database `fuit_ci`.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+: "${DATABASE_URL:?set DATABASE_URL}"
+TEST_DB=fuit_ci
+TEST_URL=$(printf '%s' "$DATABASE_URL" | sed -E "s#/[^/?]*(\?|$)#/${TEST_DB}\1#")
+
+# The postgis/postgis image preinstalls PostGIS in the public schema of its default
+# databases; Supabase puts it in `extensions`. template0 avoids that mismatch.
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -X \
+  -c "drop database if exists ${TEST_DB}" \
+  -c "create database ${TEST_DB} template template0"
+
+PSQL=(psql "$TEST_URL" -v ON_ERROR_STOP=1 -q -X)
+
+# Supabase provides these roles; plain Postgres needs them created.
+"${PSQL[@]}" <<'SQL'
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+end $$;
+grant usage on schema public to anon, authenticated;
+SQL
+
+for f in supabase/migrations/*.sql; do
+  echo "applying $f"
+  "${PSQL[@]}" -f "$f"
+done
+"${PSQL[@]}" -c 'grant usage on schema extensions to anon, authenticated;'
+
+for f in supabase/tests/*.sql; do
+  echo "running $f"
+  "${PSQL[@]}" -f "$f"
+done

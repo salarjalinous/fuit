@@ -1,0 +1,153 @@
+import type { PublicWork } from '@/lib/works/types';
+
+/**
+ * Hand-checked sample catalog for development before Supabase is connected.
+ * Coordinates are approximate (to roughly 20 m). Museum works use the venue's
+ * coordinates. No images: real imagery comes only from the open-access seed
+ * pipeline, with its license recorded.
+ *
+ * Copyright notes matter for public art: the US has no freedom of panorama for
+ * sculpture, so copyrighted outdoor works are flagged and the app must not
+ * republish user photos of them without a rights review.
+ */
+const MET_FIFTH_AVENUE = { latitude: 40.7794, longitude: -73.9632 };
+
+const base = {
+  imageUrl: null,
+  imageLicense: null,
+  sourceUrl: null,
+  sensitivity: 'none',
+} as const;
+
+export const SAMPLE_WORKS: readonly PublicWork[] = [
+  {
+    ...base,
+    id: 'sample-met-washington-delaware',
+    title: 'Washington Crossing the Delaware',
+    artist: 'Emanuel Leutze',
+    dateText: '1851',
+    kind: 'painting',
+    venueName: 'The Met Fifth Avenue',
+    location: MET_FIFTH_AVENUE,
+    displayStatus: 'on_view',
+    copyrightStatus: 'public_domain',
+    sourceName: 'sample (verify against Met Open Access)',
+  },
+  {
+    ...base,
+    id: 'sample-met-temple-of-dendur',
+    title: 'The Temple of Dendur',
+    artist: null,
+    dateText: 'c. 10 B.C.',
+    kind: 'artifact',
+    venueName: 'The Met Fifth Avenue',
+    location: MET_FIFTH_AVENUE,
+    displayStatus: 'on_view',
+    copyrightStatus: 'public_domain',
+    sourceName: 'sample (verify against Met Open Access)',
+  },
+  {
+    ...base,
+    id: 'sample-cleopatras-needle',
+    title: "Cleopatra's Needle (obelisk of Thutmose III)",
+    artist: null,
+    dateText: 'c. 1450 B.C.',
+    kind: 'artifact',
+    venueName: 'Central Park',
+    location: { latitude: 40.7796, longitude: -73.9654 },
+    displayStatus: 'outdoor',
+    copyrightStatus: 'public_domain',
+    sourceName: 'sample',
+  },
+  {
+    ...base,
+    id: 'sample-angel-of-the-waters',
+    title: 'Angel of the Waters (Bethesda Fountain)',
+    artist: 'Emma Stebbins',
+    dateText: '1873',
+    kind: 'sculpture',
+    venueName: 'Central Park',
+    location: { latitude: 40.774, longitude: -73.9708 },
+    displayStatus: 'outdoor',
+    copyrightStatus: 'public_domain',
+    sourceName: 'sample',
+  },
+  {
+    ...base,
+    id: 'sample-alice-in-wonderland',
+    title: 'Alice in Wonderland',
+    artist: 'José de Creeft',
+    dateText: '1959',
+    kind: 'sculpture',
+    venueName: 'Central Park',
+    location: { latitude: 40.7754, longitude: -73.9665 },
+    displayStatus: 'outdoor',
+    copyrightStatus: 'copyrighted',
+    sourceName: 'sample',
+  },
+  {
+    ...base,
+    id: 'sample-balto',
+    title: 'Balto',
+    artist: 'Frederick George Richard Roth',
+    dateText: '1925',
+    kind: 'sculpture',
+    venueName: 'Central Park',
+    location: { latitude: 40.7699, longitude: -73.9712 },
+    displayStatus: 'outdoor',
+    copyrightStatus: 'unknown',
+    sourceName: 'sample',
+  },
+  {
+    ...base,
+    id: 'sample-atlas',
+    title: 'Atlas',
+    artist: 'Lee Lawrie and Rene Chambellan',
+    dateText: '1937',
+    kind: 'sculpture',
+    venueName: 'Rockefeller Center',
+    location: { latitude: 40.759, longitude: -73.9775 },
+    displayStatus: 'outdoor',
+    copyrightStatus: 'unknown',
+    sourceName: 'sample',
+  },
+  {
+    ...base,
+    id: 'sample-washington-square-arch',
+    title: 'Washington Square Arch',
+    artist: 'Stanford White',
+    dateText: '1892',
+    kind: 'monument',
+    venueName: 'Washington Square Park',
+    location: { latitude: 40.7312, longitude: -73.9971 },
+    displayStatus: 'outdoor',
+    copyrightStatus: 'public_domain',
+    sourceName: 'sample',
+  },
+  {
+    ...base,
+    id: 'sample-charging-bull',
+    title: 'Charging Bull',
+    artist: 'Arturo Di Modica',
+    dateText: '1989',
+    kind: 'sculpture',
+    venueName: 'Bowling Green',
+    location: { latitude: 40.7056, longitude: -74.0134 },
+    displayStatus: 'outdoor',
+    copyrightStatus: 'copyrighted',
+    sourceName: 'sample',
+  },
+  {
+    ...base,
+    id: 'sample-statue-of-liberty',
+    title: 'Liberty Enlightening the World (Statue of Liberty)',
+    artist: 'Frédéric Auguste Bartholdi',
+    dateText: '1886',
+    kind: 'monument',
+    venueName: 'Liberty Island',
+    location: { latitude: 40.6892, longitude: -74.0445 },
+    displayStatus: 'outdoor',
+    copyrightStatus: 'public_domain',
+    sourceName: 'sample',
+  },
+];
