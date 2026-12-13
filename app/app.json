@@ -2,6 +2,7 @@
   "expo": {
     "name": "Fuit",
     "slug": "fuit",
+    "owner": "salars-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -56,6 +57,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "fb177556-32ff-45a5-a8c1-c2f299b41315"
+      }
     }
   }
 }
