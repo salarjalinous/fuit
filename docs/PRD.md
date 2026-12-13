@@ -20,8 +20,8 @@ Mission: get people to see real work in person in the age of AI, and build a tru
 | Recognition | Image embeddings, nearest neighbor, pre-filtered by geofence |
 | Analytics | PostHog, privacy-safe config (section 8) |
 | MVP | Capture + The Line, NYC map, Nulla Dies, profile, basic Theatrum, internal provenance log, Home with a daily brief, private field notes |
-| Tabs at launch | Home, Explore, Capture, Profile (Social joins in v1.1) |
-| Later | Social tab and public notes (v1.1), Kora, public provenance views, other cities, museum partnerships |
+| Tabs at launch | Home, Explore, Capture, Social, Profile |
+| Later | Strangers' activity and public notes (v1.1), Kora, public provenance views, other cities, museum partnerships |
 
 ## 2. Problem
 
@@ -39,7 +39,7 @@ Fuit's bet: a game loop (collect, streak, curate) applied to verified, real-worl
 | The Collector (primary) | 20 to 40, urban, plays location or collection games, visits museums a few times a year | A reason to go and something to show for it | Captures, rarity, streaks, city and museum completion |
 | The Wanderer | Tourist or new resident in NYC | "What is worth seeing within 10 minutes of me?" | Map of on-view and outdoor works with short context |
 | The Art Lover | Regular museum-goer, student, docent | Depth, a personal record of what they have seen | Theatrum exhibits, sources, provenance confidence |
-| The Parent / teacher | Brings kids to museums and parks | Turn a visit into a quest | Collections and completion goals (no social features at launch) |
+| The Parent / teacher | Brings kids to museums and parks | Turn a visit into a quest | Collections and completion goals (social features off for under-18s at launch) |
 | Later: The Artist | Independent and emerging artists | Showcase their own work | Kora (post-launch) |
 
 Out of scope for launch: museums and venues as customers (partnerships come later; opt-out exists from day one).
@@ -52,7 +52,7 @@ Out of scope for launch: museums and venues as customers (partnerships come late
 3. The app passes App Store review on first or second submission.
 4. Zero violations of the art-side rules.
 
-**Non-goals for Jan 14**: Android, social graph and feeds (v1.1), public notes on works (v1.1), public provenance pages, Kora, in-app purchases, cities beyond NYC, gallery-level indoor positioning.
+**Non-goals for Jan 14**: Android, public activity from strangers and public notes on works (v1.1), public provenance pages, Kora, in-app purchases, cities beyond NYC, gallery-level indoor positioning.
 
 | Metric | Target (first 30 days) | Why |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ Out of scope for launch: museums and venues as customers (partnerships come late
 
 | Home and daily brief | Home | Yes (proposed) | Sourced art-history quote or fact paired with a work on view in NYC. Spec: `docs/specs/app-structure.md` |
 | Field notes | Field note | Yes, private (decided 2026-12-13) | Beli-style reaction to the visit after the stamp; rates the visit, not the art |
-| Social feed | Social | v1.1 (founder decision) | Friends only, venue and day, 24 h delay, App Store 1.2 tooling |
+| Social feed | Social | Yes (decided 2026-12-13) | Friends only, venue and day, 24 h delay, App Store 1.2 tooling, remote kill switch |
 
 ### 5.1 App structure (proposed 2026-12-13)
 
@@ -92,7 +92,7 @@ After testing the first build, Salar asked for a Home tab that opens on a daily 
 | Home | Daily brief, streak, near you, community totals, recent captures | v1 |
 | Explore | Map (moved here), list, venues, On now | v1 (On now gated Jan 2) |
 | Capture | Works in range, camera, stamp, field note, Theatrum builder | v1 |
-| Social | Friends' activity | v1.1 |
+| Social | Friends' activity, profiles, follow requests | v1 (hidden by flag if safety tasks miss Jan 3) |
 | Profile | Captures, capture map, Your eye taste profile, collections, exhibits, settings; Kora mode switch later | v1 (globe in v1.1, Kora later) |
 
 **Screens at launch**: onboarding (3 cards + permission primers), sign in, Home, Explore (map, list, venue page, On now if go), work detail, works in range, camera, capture result, field note, Theatrum (list, editor, view), profile (capture map, Your eye, collections), settings (privacy, analytics opt-out, delete account).
@@ -319,13 +319,15 @@ Open founder decisions from the app structure review (2026-12-13), details in `d
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| 12 | Social tab at launch or v1.1 | v1.1 (Feb 11): needs App Store 1.2 tooling, age gating and location-exposure safeguards the Jan 5 freeze can't absorb |
+| 12 | Social tab at launch or v1.1 | **Decided 2026-12-13: at launch.** Friends only, with App Store 1.2 tooling and the safety defaults in `docs/specs/app-structure.md` section 7 |
+| 12a | Social safety defaults and data model (`follows`, `blocks`, `content_reports`, profile visibility) | Approve as specced |
+| 12b | Launch moderator | Salar plus one backup, email alert per report |
 | 13 | Field note shape and `capture_notes` table | **Decided 2026-12-13:** rate the visit, not the art. Visit reaction (Moved me / Glad I saw it / Not for me) plus feelings and text, private; no star ratings on artworks. `capture_notes` approved |
 | 14 | Public per-work stats (`work_stats`) | Capture counts and, at 10+ notes, aggregate reactions; no rankings |
-| 15 | Minimum age once social ships | 18+ for social features at first, via Declared Age Range |
+| 15 | Minimum age for social features | 18+ at first, via Declared Age Range |
 
 ## 11. Planned after launch
 
-- **v1.1 (Feb 11)**: Social tab (friends only, delayed, venue level), others' notes on works with moderation, capture globe.
+- **v1.1 (Feb 11)**: strangers' activity and public notes on works with moderation, capture globe.
 - **Later**: Kora artist mode as a Profile mode switch, LLM-written taste profile.
 - **Local events feed** (requested 2026-12-13): exhibits, art shows, and openings near the user, gathered from web sources and user entries. Specified in its own PRD.

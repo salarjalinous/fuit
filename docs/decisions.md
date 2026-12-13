@@ -120,3 +120,9 @@ Format: decision, alternatives, why, reversibility. Newest first. "Proposed" ent
 - **Alternatives:** Beli-style 1 to 5 scores on the work; scores on piece, showing and setting.
 - **Why:** Scoring artworks turns art into a ranked product and pushes popularity into rarity and points. Rating the visit keeps the Beli loop and the art-side rules.
 - **Reversibility:** Medium once notes exist (columns can be added; changing meaning of stored ratings is hard).
+
+## 2026-12-13 Social ships at launch, friends only (decided by Salar)
+- **Decision:** The Social tab ships Jan 14 as the fifth tab: activity from approved followers only, venue and day, at least 24 h after capture, with report, block, text filter, moderation queue, terms acceptance and an age gate. Strangers' activity and public notes wait for v1.1. A remote flag can hide the tab.
+- **Alternatives:** Social in v1.1 (recommended by the team); public activity at launch.
+- **Why:** Salar wants the social loop at launch. Friends only plus the delay keeps the location-exposure and App Store 1.2 risk small enough to build before Jan 5.
+- **Reversibility:** Easy to hide (flag); data model additions are hard to remove once users have follows.

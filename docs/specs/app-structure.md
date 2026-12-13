@@ -1,5 +1,7 @@
 # App structure: tabs, Home, and the v1 / v1.1 split
 
+**Update 2026-12-13:** Salar decided Social ships at launch (Jan 14). v1 has five tabs. Section 7 and section 12 carry the extra work.
+
 Status: proposed 2026-12-13. Owner: Salar. Reviewed by engineering-lead, design-lead, chief-curator, general-counsel.
 Source: Salar's feedback after testing the first iPhone build (it opened to a plain map and a placeholder Profile tab).
 
@@ -15,25 +17,25 @@ What Salar asked for, and where it lands:
 
 | Salar asked for | Where it lives | When |
 | --- | --- | --- |
-| Home: daily brief (quote or fact plus a matching artwork), then profile summary, area happenings, what others capture | Home tab | v1 (others' captures as anonymous totals; named activity in v1.1) |
+| Home: daily brief (quote or fact plus a matching artwork), then profile summary, area happenings, what others capture | Home tab | v1 (anonymous totals plus a short strip of friends' activity) |
 | Profile: captures, exhibits, streaks, taste profile, globe of capture places | Profile tab | v1 (city capture map); globe in v1.1 when there is more than one city |
 | Tab for building exhibits and capturing | Capture tab (works in range, camera, Theatrum builder) | v1 |
 | Beli-style review after capture: piece, showing, environment, feelings | Field note sheet after the stamp | v1, private by default |
-| Per-piece capture stats and others' takeaways | Work detail | Counts in v1; others' takeaways in v1.1 with moderation |
-| Social tab: friends' and others' activity | Social tab | v1.1 (founder decision) |
+| Per-piece capture stats and others' takeaways | Work detail | Counts in v1, plus friends' shared notes; public takeaways from strangers in v1.1 |
+| Social tab: friends' and others' activity | Social tab | v1 (decided 2026-12-13), friends only at launch |
 | Explore: exhibits, events, museums, showings nearby | Explore tab (map, list, On now) | v1 (On now behind the Jan 2 gate) |
 | Artist mode | Mode switch on Profile (Kora), not a tab | Later (v1.2+) |
 
 ## 2. Tab bar
 
-Native iOS tab bar (`expo-router/native-tabs`). Five tabs is the iOS maximum; v1 ships four.
+Native iOS tab bar (`expo-router/native-tabs`). Five tabs, the iOS maximum, all in v1.
 
 | Order | Tab | Icon (single-weight line drawing) | v1 |
 | --- | --- | --- | --- |
 | 1 | Home | Sun on a horizon line | Yes |
 | 2 | Explore | Compass rose | Yes |
 | 3 | Capture | Stamp | Yes |
-| 4 | Social | Two overlapping orbits | v1.1 |
+| 4 | Social | Two overlapping orbits | Yes (decided 2026-12-13) |
 | 5 | Profile | Classical bust in profile | Yes |
 
 Choices and why:
@@ -53,7 +55,7 @@ Top to bottom:
 1. **Daily brief.** Nav title is the date ("Sunday 13 December"). Artwork full width, uncropped, nothing laid over it. Title, artist, date. A credit line under the image (artist, title, date, venue, image license). One quote or fact with a source line ("Vasari, *Lives*, 1550"). A link reading "Reported on view at The Met" (evidence wording, never a promise) opens the work's detail page with distance.
 2. **Streak.** One line ("Week 3. One capture this week keeps it.") and seven small day marks. Points are not shown here.
 3. **Near you.** Three rows: nearest uncaptured works, plus On now listings if that ships. "See all" opens Explore.
-4. **From the community.** v1: anonymous totals with a floor of 10 ("41 captures near you this week, most at The Frick"). v1.1: friends' activity under Social rules (section 7).
+4. **From the community.** Anonymous totals with a floor of 10 ("41 captures near you this week, most at The Frick"), then up to three recent friend captures under Social rules (section 7) with "See all" to Social.
 5. **Your recent captures.** Three thumbnails, linking to Profile.
 
 Daily brief rules (chief-curator):
@@ -106,18 +108,24 @@ Sensitive works (human remains, sacred, contested, `needs_review`): no reaction 
 - Capture count: "Captured 128 times by 94 people" (verified captures only). Phrase as evidence: "Reported on view, last seen 3 days ago". Never "verified work" or "authentic"; the stamp verifies the capture, not the art.
 - At 10 or more notes: share of each reaction and top three feeling words. Below 10: nothing.
 - No rankings or "most popular" lists anywhere.
-- Others' written takeaways: v1.1, moderated. Claims about authenticity, ownership or loans go to the provenance review queue and are never shown as fact.
+- Friends' notes they chose to share appear under "From friends". Strangers' written takeaways: v1.1, moderated. Claims about authenticity, ownership or loans go to the provenance review queue and are never shown as fact.
 - Sensitive works show context, no stats.
 
-## 7. Social (v1.1)
+## 7. Social (v1, decided 2026-12-13)
 
-Safe defaults (general-counsel, chief-curator):
-- Friends only, mutual follow, off by default. Per-capture "hide from activity".
+What ships: a Social tab with an activity feed of people you follow (captures, new exhibits shared to friends, streak milestones), other users' profiles, follow requests, follower and following lists, find friends by username, and a share toggle on each field note ("Share with friends"). Strangers' activity and public takeaways on works stay in v1.1.
+
+Safe defaults (general-counsel, chief-curator) **(founder decision: approve as a set)**:
+- Friends only: a follow needs approval (private account by default), so only approved followers see activity. Sharing is on per capture with a "hide from activity" switch; notes share only when toggled.
 - Venue and day only. Never the time, never a point, never outdoor-work coordinates tied to a person.
 - Posted at least 24 hours after the capture. No "people near you now".
 - Sensitive works and free-text notes that are not linked to a catalog work never appear.
-- No social for users under 18 at first; age gate via Apple's Declared Age Range API.
-- App Store 1.2 tooling before launch: text filter, report on every item and username, block, moderation queue with 24 h removal, in-app terms acceptance, published contact, DMCA agent.
+- No social for users under 18 at first; age gate via Apple's Declared Age Range API **(founder decision: minimum age)**. Under-18s get the solo game with the Social tab showing an explainer.
+- Username is the only identity shown. No real names, contacts upload, or phone-number matching at launch.
+- App Store 1.2 tooling before launch: text filter on usernames, notes, exhibit titles; report on every item and profile; block (hides both ways, removes follow); moderation queue with removal within 24 h; in-app terms acceptance before first post; published contact at fuit.app and in Settings; DMCA agent registered.
+- Age rating: answer yes to user-generated content and social; expect 13+ or 16+ on Apple's current scale.
+- Moderator at launch **(founder decision)**: recommended Salar plus one backup, with an email alert on each report and a simple admin view.
+- Before ship: privacy policy and terms updated for social, attorney review recommended (founder decision on spend), and security-trust-lead plus platform-policy-reviewer sign-off in the ship review.
 
 ## 8. Profile
 
@@ -142,7 +150,9 @@ v1 (Jan 14):
 | Profile | Profile, capture map, Your eye, collections, all captures |
 | Settings | Settings, privacy, analytics opt-out, delete account |
 
-v1.1 (Feb 11): Social feed, other user's profile, follow list, others' notes on work detail, report and block, capture globe, notification primer, event submission.
+Social (v1): Social feed, other user's profile, follow requests, follower and following lists, find by username, report sheet, block confirmation, terms acceptance, age gate explainer.
+
+v1.1 (Feb 11): strangers' activity and public takeaways on work detail, capture globe, notification primer, event submission.
 
 Later (v1.2+): artist profile (Kora), artist work upload with attestation.
 
@@ -154,7 +164,7 @@ Later (v1.2+): artist profile (Kora), artist work upload with attestation.
 | `capture_notes` | `capture_id` PK/FK, `user_id`, `reaction` (moved, glad, not_for_me), `feelings text[]` (max 3, fixed list), `shown` flags, `body` (max 280), `visibility` default `private`, `created_at` | **Approved 2026-12-13** |
 | `work_stats(work_id)` RPC | Verified capture count, distinct capturers, reaction shares only when 10+ notes; no names or timestamps beyond "last seen" day | **Founder decision** (publishes aggregates of user activity) |
 | `my_taste()` RPC | Computed from own captures joined to works | None (reads own rows) |
-| v1.1: `follows`, `blocks`, `content_reports`; `profiles` gains `visibility`, `bio`, `avatar_path` | | **Founder decision** at v1.1 |
+| v1: `follows` (`follower_id`, `followee_id`, `status` requested/accepted), `blocks`, `content_reports` (`reporter_id`, `target_kind`, `target_id`, `reason`, `status`), `moderation_actions`; `profiles` gains `visibility` (default private), `bio`, `terms_accepted_at`, `age_band`; `capture_notes.visibility` gains `friends`; `activity` view built from shared captures at least 24 h old, venue and day only | | **Founder decision** (users data model) |
 | Later: `artist_works` | `owner_id`, `image_path`, `attest_owned`, `ai_generated`, `status` | **Founder decision** at Kora |
 
 Deletion: `delete_account` also removes `capture_notes`.
@@ -187,11 +197,25 @@ Analytics: `field_note_saved` (reaction, feeling count, has_text; no text), `bri
 | T9 | ux-designer, design-lead | Layouts and empty states for all tabs in the chosen visual direction | `docs/design/` | Visual concepts thread | Start now |
 | T10 | security-trust-lead | Review T6 to T8 | | T6 to T8 | |
 
-Schedule: about 12 engineering days, run beside capture work and never taking its agents or review slots. If capture slips on Dec 29, cut in this order: Home community section, Your eye, field note. Theatrum keeps its Jan 2 cut line.
+Social adds S1 to S9 below, about 14 more engineering days in parallel.
+
+| # | Owner | Task | Depends on | Parallel |
+| --- | --- | --- | --- | --- |
+| S1 | backend-engineer | `follows`, `blocks`, profile visibility migration, RLS so blocked users see nothing, pgTAP tests | Founder approval | Yes |
+| S2 | backend-engineer | `activity` RPC: accepted followers only, 24 h delay, venue and day only, sensitive works excluded, blocks honored; tests for each rule | S1, captures migration | After S1 |
+| S3 | backend-engineer | `content_reports`, `moderation_actions`, text filter Edge Function (word list plus model check) on usernames, notes, exhibit titles | S1 | Yes |
+| S4 | mobile-engineer | Social tab: feed, empty state ("Find friends by username"), profile view, follow requests | T1, S2 | After S2 |
+| S5 | mobile-engineer | Report and block sheets on every item and profile; terms acceptance before first share | S3 | Yes |
+| S6 | mobile-engineer | Age gate (Declared Age Range), under-18 explainer | T1 | Yes |
+| S7 | backend-engineer | Admin moderation view and report email alert | S3 | Yes |
+| S8 | copywriter, general-counsel | Community guidelines, terms and privacy policy updates for social | None | Start now |
+| S9 | security-trust-lead, platform-policy-reviewer | Threat model for stalking and scraping; 1.2 and age-rating review | S2 to S6 | Before Jan 5 |
+
+Schedule: the base layout is about 12 engineering days, run beside capture work and never taking its agents or review slots. If capture slips on Dec 29, cut in this order: Home community section, Your eye, friends' shared notes (activity shows captures only), field note. Social safety tasks (S1 to S3, S5, S6, S9) are never cut while the Social tab ships; if they are not done by Jan 3, the Social tab is hidden behind its remote flag and ships in v1.1. Theatrum keeps its Jan 2 cut line.
 
 ## 13. Acceptance criteria
 
-1. App opens to Home; tab bar shows Home, Explore, Capture, Profile in that order.
+1. App opens to Home; tab bar shows Home, Explore, Capture, Social, Profile in that order.
 2. Home shows a brief whose work is on view or outdoor, licensed, and not sensitive; test fails if any of those is false.
 3. The "Reported on view at ..." link opens work detail for that work, and the brief shows a credit line with the image license.
 4. Capture tab lists only works whose geofence contains the user's coarse fix.
@@ -205,3 +229,8 @@ Schedule: about 12 engineering days, run beside capture work and never taking it
 ## 14. Changes from the visual concepts review (2026-12-13)
 
 Folded in from `docs/design/visual-concepts.md`: On now is a toggle, not a third view; the brief link uses evidence wording with a credit line; feeling words are shown as text suggestions, not pills (kept as structured data because Salar approved them on Dec 13 and stats and Your eye need them); Your eye never claims dwell time. Rarity already makes much-captured works (for example *The Starry Night*) score low (PRD 6.5).
+11. Activity is visible only to accepted followers, never earlier than 24 h after capture, and shows venue and day, never time or a point (RLS and RPC tests).
+12. A blocked user cannot see the blocker's profile, activity, or notes, and the follow is removed.
+13. Every feed item, note, and profile has Report; a report reaches the moderation view and alerts the moderator.
+14. Users under the minimum age cannot follow, be followed, or share.
+15. The Social tab can be hidden by a remote flag without an app update.
