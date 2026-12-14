@@ -52,7 +52,21 @@
         }
       ],
       "@rnmapbox/maps",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Fuit uses the camera to capture artworks you are standing in front of. Photos stay private unless you choose to share one.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Fuit reads a second of phone motion when you capture a work, to help confirm the photo was taken by hand on the spot."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
