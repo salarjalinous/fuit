@@ -15,13 +15,19 @@ export async function handleDelete(req: Request, deps: DeleteDeps): Promise<Resp
   const user = await deps.userFromRequest(req);
   if (!user) return Response.json({ error: 'unauthorized' }, { status: 401 });
 
-  // Photos first: once the user is gone nothing else points at them.
-  for (;;) {
-    const paths = await deps.listPhotos(user.id);
-    if (paths.length === 0) break;
-    if (paths.some((p) => !p.startsWith(`${user.id}/`))) throw new Error('refusing to delete outside the user folder');
-    await deps.removePhotos(paths);
-  }
+  const sweep = async () => {
+    for (;;) {
+      const paths = await deps.listPhotos(user.id);
+      if (paths.length === 0) return;
+      if (paths.some((p) => !p.startsWith(`${user.id}/`))) {
+        throw new Error('refusing to delete outside the user folder');
+      }
+      await deps.removePhotos(paths);
+    }
+  };
+  // Photos first, then the user, then once more for a capture that landed meanwhile.
+  await sweep();
   await deps.deleteUser(user.id);
+  await sweep();
   return Response.json({ deleted: true });
 }

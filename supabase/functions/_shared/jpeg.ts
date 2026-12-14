@@ -23,9 +23,17 @@ export function stripJpegMetadata(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
     if (!drop) { for (let j = i; j < i + 2 + len; j++) out.push(bytes[j]); }
     i += 2 + len;
   }
-  const result = new Uint8Array(out.length + (bytes.length - i));
+  // Keep the image data up to the last end-of-image marker; drop anything appended after it.
+  let end = bytes.length;
+  for (let k = bytes.length - 2; k > i; k--) {
+    if (bytes[k] === 0xff && bytes[k + 1] === 0xd9) {
+      end = k + 2;
+      break;
+    }
+  }
+  const result = new Uint8Array(out.length + (end - i));
   result.set(out, 0);
-  result.set(bytes.subarray(i), out.length);
+  result.set(bytes.subarray(i, end), out.length);
   return result;
 }
 

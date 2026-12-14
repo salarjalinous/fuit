@@ -67,4 +67,6 @@ GitHub repository secrets live at https://github.com/salarjalinous/fuit/settings
 4. Sign in with Apple: Supabase > Authentication > Sign In / Providers > Apple. Turn it on and put `app.fuit.mobile` in Client IDs. Leave the secret key empty (native iOS sign-in only needs the bundle id). EAS adds the Sign in with Apple capability to the App ID on the next build.
 5. Run the workflows in this order from the Actions tab: `Deploy database` (Apply checked), `Deploy Edge Functions`, `Deploy embedder (Modal)`, then `Embed catalog`.
 
+Field testers: until App Attest verification ships, captures can only reach verified for accounts listed in the Edge Function secret `TRUSTED_TESTER_IDS` (comma-separated auth user ids). Everyone else lands in pending.
+
 Until the embedder is deployed, captures are recorded as pending with reason `embedder_unavailable`.

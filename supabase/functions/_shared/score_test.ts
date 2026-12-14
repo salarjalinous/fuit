@@ -20,6 +20,8 @@ const base = (over: Partial<ScoreInput> = {}): ScoreInput => ({
   speedKmhSinceLast: null,
   venueProhibited: false,
   globalBest: null,
+  shutterInSession: true,
+  trustedTester: false,
   ...over,
 });
 
@@ -57,12 +59,8 @@ Deno.test('travel at exactly the limit is allowed', () => {
 });
 
 Deno.test('threshold boundaries', () => {
-  // Without attest and motion the best possible is 0.5+0.25+0.05+0.07+0.05 = 0.92.
-  assertEquals(scoreCapture(base({ attest: 'unavailable', motion: null })).status, 'verified');
-  // Far outside the geofence and no attest: 0.5 + 0 + 0.05 + 0.1 + 0.05 = 0.70, pending.
-  const p = scoreCapture(
-    base({ attest: 'unavailable', candidates: [{ workId: 'a', distanceM: 900, radiusM: 150, similarity: 0.95 }] }),
-  );
+  // Far outside the geofence: 0.5 + 0 + 0.1 + 0.1 + 0.05 = 0.75, pending.
+  const p = scoreCapture(base({ candidates: [{ workId: 'a', distanceM: 900, radiusM: 150, similarity: 0.95 }] }));
   assertEquals(p.status, 'pending');
   assert(p.score >= THRESHOLDS.pending && p.score < THRESHOLDS.verified);
   // Weak image, far away, nothing else: rejected.
@@ -74,6 +72,28 @@ Deno.test('threshold boundaries', () => {
   }));
   assertEquals(r.status, 'rejected');
   assert(r.score < THRESHOLDS.pending);
+});
+
+Deno.test('without a valid attestation a capture is pending at best, unless an allowlisted tester', () => {
+  const u = scoreCapture(base({ attest: 'unavailable' }));
+  assertEquals(u.status, 'pending');
+  assert(u.reasons.includes('unattested'));
+  assertEquals(scoreCapture(base({ attest: 'unavailable', trustedTester: true })).status, 'verified');
+});
+
+Deno.test('a photo that is the catalog image itself is pending', () => {
+  const r = scoreCapture(base({ candidates: [{ workId: 'a', distanceM: 0, radiusM: 150, similarity: 0.99 }] }));
+  assertEquals(r.status, 'pending');
+  assert(r.reasons.includes('near_reference'));
+});
+
+Deno.test('indoor mode is pending at best', () => {
+  const r = scoreCapture(base({ accuracyM: 300 }));
+  assertEquals(r.status, 'pending');
+});
+
+Deno.test('shutter outside the session is a hard fail', () => {
+  assertEquals(scoreCapture(base({ shutterInSession: false })).reasons, ['shutter_out_of_session']);
 });
 
 Deno.test('offline captures are pending at best', () => {

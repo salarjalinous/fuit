@@ -62,6 +62,11 @@ export default function RootLayout() {
           }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="work/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
+          <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal', headerShown: false }} />
+          <Stack.Screen name="capture-result" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="sign-in" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="choose-username" options={{ presentation: 'modal', headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="account" options={{ title: 'Account', headerBackTitle: 'Back' }} />
         </Stack>
       </ThemeProvider>
     </Analytics>

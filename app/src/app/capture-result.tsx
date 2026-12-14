@@ -8,13 +8,15 @@ import { getAnalytics } from '@/lib/analytics';
 import { useProfile } from '@/lib/auth/profile';
 import { CaptureError, submitCapture } from '@/lib/capture/client';
 import { DEMO_RESULTS } from '@/lib/capture/demo';
+import { takePendingCapture } from '@/lib/capture/handoff';
 import { type FieldNote, saveFieldNote } from '@/lib/capture/notes';
-import type { CaptureSignals } from '@/lib/capture/types';
 import { getSupabase } from '@/lib/supabase';
 
 /** Uploads the capture, shows the result and stamp, then offers a field note. */
 export default function CaptureResultScreen() {
-  const params = useLocalSearchParams<{ uri?: string; signals?: string; demo?: string }>();
+  const params = useLocalSearchParams<{ demo?: string; uri?: string }>();
+  // The photo arrives in memory from the camera; route params never carry a capture.
+  const [pending] = useState(() => takePendingCapture());
   const demo = __DEV__ && params.demo ? DEMO_RESULTS[params.demo] : undefined;
   const [state, setState] = useState<ResultState>(demo ? { kind: 'done', result: demo } : { kind: 'verifying' });
   const [noteOpen, setNoteOpen] = useState(params.demo === 'note');
@@ -22,9 +24,9 @@ export default function CaptureResultScreen() {
   const { profile } = useProfile();
 
   const run = useCallback(async (): Promise<ResultState> => {
-    if (!params.uri || !params.signals) return { kind: 'error', message: 'No photo to check.', offline: false };
+    if (!pending) return { kind: 'error', message: 'No photo to check. Open the camera again.', offline: false };
     try {
-      const result = await submitCapture(params.uri, JSON.parse(params.signals) as CaptureSignals);
+      const result = await submitCapture(pending.uri, pending.signals);
       getAnalytics()?.capture('capture_result', {
         status: result.status,
         score_bucket: Math.floor(result.score * 10) / 10,
@@ -36,7 +38,7 @@ export default function CaptureResultScreen() {
       const err = e instanceof CaptureError ? e : new CaptureError('Something went wrong.');
       return { kind: 'error', message: err.message, offline: err.offline };
     }
-  }, [params.uri, params.signals]);
+  }, [pending]);
 
   const apply = useCallback((next: ResultState) => {
     setState(next);
@@ -81,7 +83,7 @@ export default function CaptureResultScreen() {
     <View style={styles.fill}>
       <ResultView
         state={state}
-        photoUri={params.uri ?? null}
+        photoUri={pending?.uri ?? (demo ? (params.uri ?? null) : null)}
         username={demo ? 'salar' : (profile?.username ?? null)}
         onDone={done}
         onRetry={retry}

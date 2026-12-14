@@ -3,6 +3,8 @@ import { assert, assertEquals } from '@std/assert';
 import { fixtureJpeg } from '../_shared/jpeg_test.ts';
 import { type Deps, handleVerify, type Signals } from './handler.ts';
 
+const A = '00000000-0000-4000-8000-0000000000aa';
+const B = '00000000-0000-4000-8000-0000000000bb';
 const NOW = new Date('2027-01-14T15:00:00Z');
 const USER = 'u1';
 
@@ -13,13 +15,15 @@ interface World {
   embedOk: boolean;
   session: string;
   imageSeen: boolean;
+  trusted?: boolean;
+  dbStatus?: string;
 }
 
 function fakeDeps(over: Partial<World> = {}): { deps: Deps; world: World } {
   const world: World = {
     calls: [],
     uploads: [],
-    sims: { a: 0.93, b: 0.7 },
+    sims: { [A]: 0.93, [B]: 0.7 },
     embedOk: true,
     session: 'ok',
     imageSeen: false,
@@ -32,7 +36,7 @@ function fakeDeps(over: Partial<World> = {}): { deps: Deps; world: World } {
       world.calls.push([fn, args]);
       const out: Record<string, unknown> = {
         session_nonce: 'n'.repeat(64),
-        consume_capture_session: world.session,
+        consume_capture_session: [{ state: world.session, opened_at: new Date(NOW.getTime() - 60_000).toISOString() }],
         capture_behavior: [{
           captures_last_hour: 0,
           captures_last_10_min: 0,
@@ -44,7 +48,7 @@ function fakeDeps(over: Partial<World> = {}): { deps: Deps; world: World } {
         }],
         capture_candidates: [
           {
-            work_id: 'a',
+            work_id: A,
             venue_id: 'met',
             venue_name: 'The Met Fifth Avenue',
             photo_policy: 'allowed',
@@ -53,7 +57,7 @@ function fakeDeps(over: Partial<World> = {}): { deps: Deps; world: World } {
             radius_m: 300,
           },
           {
-            work_id: 'b',
+            work_id: B,
             venue_id: 'met',
             venue_name: 'The Met Fifth Avenue',
             photo_policy: 'allowed',
@@ -64,7 +68,13 @@ function fakeDeps(over: Partial<World> = {}): { deps: Deps; world: World } {
         ],
         match_embeddings: Object.entries(world.sims).map(([work_id, similarity]) => ({ work_id, similarity })),
         match_global: [],
-        record_capture: [{ capture_id: 'c1', captured_on: '2027-01-14', points: 50, repeat: false }],
+        record_capture: [{
+          capture_id: 'c1',
+          captured_on: '2027-01-14',
+          points: 50,
+          repeat: false,
+          status: world.dbStatus ?? 'verified',
+        }],
       };
       return Promise.resolve(out[fn] as T);
     },
@@ -73,6 +83,11 @@ function fakeDeps(over: Partial<World> = {}): { deps: Deps; world: World } {
       world.uploads.push([path, jpeg]);
       return Promise.resolve();
     },
+    removePhoto: (path) => {
+      world.uploads = world.uploads.filter(([p]) => p !== path);
+      return Promise.resolve();
+    },
+    isTrustedTester: () => world.trusted ?? true,
     verifyAttest: () => Promise.resolve('unavailable'),
     workSummary: (id) =>
       Promise.resolve({
@@ -94,7 +109,7 @@ function request(signals: Partial<Signals> = {}, opts: { auth?: boolean; photo?:
   form.set(
     'signals',
     JSON.stringify({
-      session_id: 's1',
+      session_id: '00000000-0000-4000-8000-000000000001',
       shutter_at: new Date(NOW.getTime() - 4000).toISOString(),
       fix: { lat: 40.7794, lng: -73.9632, accuracy_m: 12, mocked: false },
       motion: { samples: 40, accel_std: 0.03, gyro_rms: 0.04 },
@@ -132,14 +147,14 @@ Deno.test('verified capture: stores a stripped photo and returns the stamp parts
   assert(world.uploads[0][0].startsWith(`${USER}/`));
   assertEquals(new TextDecoder('latin1').decode(world.uploads[0][1]).includes('Exif'), false);
   const args = recordArgs(world);
-  assertEquals(args.p_work_id, 'a');
+  assertEquals(args.p_work_id, A);
   assertEquals(args.p_venue_id, 'met');
   // Signals stored with the capture never carry coordinates.
   assertEquals(JSON.stringify(args.p_signals).includes('40.77'), false);
 });
 
 Deno.test('rejected capture keeps no photo', async () => {
-  const { deps, world } = fakeDeps({ sims: { a: 0.4, b: 0.3 } });
+  const { deps, world } = fakeDeps({ sims: { [A]: 0.4, [B]: 0.3 } });
   const body = await (await handleVerify(request(), deps)).json();
   assertEquals(body.status, 'rejected');
   assertEquals(body.reasons, ['unrecognized']);
@@ -165,13 +180,13 @@ Deno.test('replayed image is rejected and recorded under a distinct hash', async
 
 Deno.test('embedder down: pending, and an aimed-at work outside the candidates is dropped', async () => {
   const { deps, world } = fakeDeps({ embedOk: false });
-  const body = await (await handleVerify(request({ work_id: 'somewhere-else' }), deps)).json();
+  const body = await (await handleVerify(request({ work_id: '00000000-0000-4000-8000-0000000000ff' }), deps)).json();
   assertEquals(body.status, 'pending');
   assertEquals(body.reasons, ['embedder_unavailable']);
   assertEquals(recordArgs(world).p_work_id, null);
   const again = fakeDeps({ embedOk: false });
-  await handleVerify(request({ work_id: 'a' }), again.deps);
-  assertEquals(recordArgs(again.world).p_work_id, 'a');
+  await handleVerify(request({ work_id: A }), again.deps);
+  assertEquals(recordArgs(again.world).p_work_id, A);
 });
 
 Deno.test('offline queued capture is pending at best; stale queue is refused', async () => {
@@ -192,4 +207,42 @@ Deno.test('a reused session is a hard fail', async () => {
   const { deps } = fakeDeps({ session: 'used' });
   const body = await (await handleVerify(request(), deps)).json();
   assertEquals(body.reasons, ['session_used']);
+});
+
+Deno.test('without attest or the tester allowlist a capture is pending', async () => {
+  const { deps } = fakeDeps({ trusted: false });
+  const body = await (await handleVerify(request(), deps)).json();
+  assertEquals(body.status, 'pending');
+  assert(body.reasons.includes('unattested'));
+});
+
+Deno.test('a shutter time before the session opened is a hard fail', async () => {
+  const { deps } = fakeDeps();
+  const body =
+    await (await handleVerify(request({ shutter_at: new Date(NOW.getTime() - 3600_000).toISOString() }), deps)).json();
+  assertEquals(body.reasons, ['shutter_out_of_session']);
+});
+
+Deno.test('the database cap wins and the photo is removed', async () => {
+  const { deps, world } = fakeDeps({ dbStatus: 'rejected' });
+  const body = await (await handleVerify(request(), deps)).json();
+  assertEquals(body.status, 'rejected');
+  assertEquals(body.reasons, ['rate_limited']);
+  assertEquals(world.uploads.length, 0);
+});
+
+Deno.test('malformed signals are a 400, not a crash', async () => {
+  const { deps } = fakeDeps();
+  assertEquals((await handleVerify(request({ session_id: 'nope' }), deps)).status, 400);
+  assertEquals((await handleVerify(request({ motion: { samples: 'x' } as never }), deps)).status, 400);
+});
+
+Deno.test('oversized bodies are refused before parsing', async () => {
+  const { deps } = fakeDeps();
+  const req = new Request('http://x', {
+    method: 'POST',
+    headers: { authorization: 'Bearer t', 'content-length': '9000000' },
+    body: 'x',
+  });
+  assertEquals((await handleVerify(req, deps)).status, 413);
 });

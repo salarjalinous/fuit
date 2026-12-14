@@ -13,6 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useProfile } from '@/lib/auth/profile';
 import { CaptureError, startCaptureSession } from '@/lib/capture/client';
 import { flashFired } from '@/lib/capture/exif';
+import { setPendingCapture } from '@/lib/capture/handoff';
 import { pushBounded, summarizeMotion } from '@/lib/capture/motion';
 import type { CaptureSignals } from '@/lib/capture/types';
 
@@ -34,12 +35,14 @@ export default function CameraScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fix = useRef<Location.LocationObject | null>(null);
-  const session = useRef<string | null>(null);
+  const session = useRef<{ id: string; openedAt: number } | null>(null);
   const accel = useRef<Vec[]>([]);
   const gyro = useRef<Vec[]>([]);
 
   const { profile } = useProfile();
-  const granted = camPerm?.granted && locPerm?.granted;
+  // Captures need precise location: with iOS approximate location the geofence proves nothing.
+  const precise = locPerm?.ios ? locPerm.ios.accuracy === 'full' : locPerm?.android ? locPerm.android.accuracy === 'fine' : true;
+  const granted = camPerm?.granted && locPerm?.granted && precise;
   const signedIn = !!profile?.username;
 
   // Captures belong to an account: sign in, then pick the name for the stamp.
@@ -53,7 +56,7 @@ export default function CameraScreen() {
     let alive = true;
     // One-time camera session; offline captures go without one and can be pending at best.
     startCaptureSession()
-      .then((s) => alive && (session.current = s.session_id))
+      .then((s) => alive && (session.current = { id: s.session_id, openedAt: Date.now() }))
       .catch((e) => {
         if (alive && e instanceof CaptureError && !e.offline) setError(e.message);
       });
@@ -80,6 +83,12 @@ export default function CameraScreen() {
     }
     setBusy(true);
     try {
+      // Sessions last 5 minutes; open a fresh one if this one is about to lapse.
+      if (session.current && Date.now() - session.current.openedAt > 4 * 60_000) {
+        session.current = await startCaptureSession()
+          .then((s) => ({ id: s.session_id, openedAt: Date.now() }))
+          .catch(() => null);
+      }
       const shutterAt = new Date().toISOString();
       const pic = await camera.current.takePictureAsync({ quality: 0.9, exif: true });
       // Re-encoding drops every EXIF tag, including GPS, before anything leaves the phone.
@@ -87,7 +96,7 @@ export default function CameraScreen() {
       ctx.resize(pic.width >= pic.height ? { width: LONG_SIDE, height: null } : { width: null, height: LONG_SIDE });
       const out = await (await ctx.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
       const signals: CaptureSignals = {
-        session_id: session.current,
+        session_id: session.current?.id ?? null,
         work_id: workId ?? null,
         shutter_at: shutterAt,
         fix: {
@@ -101,7 +110,8 @@ export default function CameraScreen() {
         motion: summarizeMotion(accel.current, gyro.current),
         flash_fired: flashFired(pic.exif),
       };
-      router.replace({ pathname: '/capture-result', params: { uri: out.uri, signals: JSON.stringify(signals) } });
+      setPendingCapture({ uri: out.uri, signals });
+      router.replace('/capture-result');
     } catch {
       setError("The photo didn't take. Try again.");
       setBusy(false);
@@ -112,12 +122,15 @@ export default function CameraScreen() {
 
   if (!granted) {
     const needCam = !camPerm.granted;
-    const canAsk = needCam ? camPerm.canAskAgain : locPerm.canAskAgain;
+    const needPrecise = !needCam && locPerm.granted && !precise;
+    const canAsk = needPrecise ? false : needCam ? camPerm.canAskAgain : locPerm.canAskAgain;
     return (
       <View style={[styles.primer, { backgroundColor: theme.background, paddingTop: insets.top + Spacing.five }]}>
-        <ThemedText type="title">{needCam ? 'Camera' : 'Location'}</ThemedText>
+        <ThemedText type="title">{needCam ? 'Camera' : needPrecise ? 'Precise location' : 'Location'}</ThemedText>
         <ThemedText themeColor="textSecondary">
-          {needCam
+          {needPrecise
+            ? 'Captures need Precise Location turned on for Fuit, so we can tell you are standing at the work. Turn it on in Settings, under Location. Only the venue is kept after 30 days.'
+            : needCam
             ? 'A capture is a photo you take here, in front of the work. Your photos stay private unless you choose to share one.'
             : 'Fuit checks that you are where the work is when you press the shutter. Only the venue is kept after 30 days.'}
         </ThemedText>

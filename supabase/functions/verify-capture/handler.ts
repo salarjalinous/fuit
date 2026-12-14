@@ -6,7 +6,9 @@ import { isJpeg, sha256Hex, stripJpegMetadata } from '../_shared/jpeg.ts';
 import {
   type AttestState,
   type Candidate,
+  HARD_FAILS,
   haversineM,
+  MAX_PER_HOUR,
   scoreCapture,
   type SessionState,
   speedKmh,
@@ -14,6 +16,8 @@ import {
 
 export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 export const MAX_QUEUE_AGE_S = 24 * 3600;
+const SESSION_SLACK_MS = 5000;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface Signals {
   session_id: string | null;
@@ -42,6 +46,9 @@ export interface Deps {
   rpc<T>(fn: string, args: Record<string, unknown>): Promise<T>;
   embed(jpeg: Uint8Array<ArrayBuffer>): Promise<{ model: string; embedding: number[] } | null>;
   uploadPhoto(path: string, jpeg: Uint8Array<ArrayBuffer>): Promise<void>;
+  removePhoto(path: string): Promise<void>;
+  /** Field testers allowed to reach verified before App Attest verification ships. */
+  isTrustedTester(userId: string): boolean;
   /** 'unavailable' when the key is not registered or verification is not built yet (task C6). */
   verifyAttest(input: { userId: string; keyId: string; assertion: string; clientData: string }): Promise<AttestState>;
   workSummary(
@@ -75,7 +82,13 @@ export function parseSignals(raw: unknown): Signals | string {
     return 'fix invalid';
   }
   if (!Number.isFinite(f.accuracy_m) || f.accuracy_m < 0) return 'accuracy invalid';
-  if (Number.isNaN(Date.parse(s.shutter_at))) return 'shutter_at invalid';
+  if (typeof s.shutter_at !== 'string' || Number.isNaN(Date.parse(s.shutter_at))) return 'shutter_at invalid';
+  if (s.session_id != null && !UUID.test(String(s.session_id))) return 'session_id invalid';
+  if (s.work_id != null && !UUID.test(String(s.work_id))) return 'work_id invalid';
+  const m = s.motion;
+  if (m != null && ![m.samples, m.accel_std, m.gyro_rms].every((x) => typeof x === 'number' && Number.isFinite(x))) {
+    return 'motion invalid';
+  }
   return s;
 }
 
@@ -83,6 +96,10 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
   if (req.method !== 'POST') return json(405, { error: 'method' });
   const user = await deps.userFromRequest(req);
   if (!user) return json(401, { error: 'unauthorized' });
+
+  // Refuse oversized bodies before parsing them.
+  const declared = Number(req.headers.get('content-length') ?? '0');
+  if (declared > MAX_PHOTO_BYTES + 200_000) return json(413, { error: 'photo too large' });
 
   let form: FormData;
   try {
@@ -95,7 +112,8 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
   if (photo.size > MAX_PHOTO_BYTES) return json(413, { error: 'photo too large' });
   const original = new Uint8Array(await photo.arrayBuffer());
   if (!isJpeg(original)) return json(400, { error: 'photo must be jpeg' });
-  const signals = parseSignals(form.get('signals'));
+  const rawSignals = form.get('signals');
+  const signals = parseSignals(rawSignals);
   if (typeof signals === 'string') return json(400, { error: signals });
 
   let jpeg: Uint8Array<ArrayBuffer>;
@@ -104,7 +122,9 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
   } catch {
     return json(400, { error: 'photo unreadable' });
   }
-  const imageSha = await sha256Hex(original);
+  // Hash the stripped bytes, so changing metadata does not make a new image.
+  const imageSha = await sha256Hex(jpeg);
+  const signalsSha = await sha256Hex(new TextEncoder().encode(rawSignals as string));
   const now = deps.now();
   const shutterAt = new Date(signals.shutter_at);
   const delayS = (now.getTime() - shutterAt.getTime()) / 1000;
@@ -114,12 +134,20 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
   // Camera session: live captures carry one; offline queued captures do not.
   let session: SessionState = 'offline';
   let nonce: string | null = null;
+  let shutterInSession = true;
   if (signals.session_id) {
     nonce = await deps.rpc<string | null>('session_nonce', { p_session_id: signals.session_id, p_user_id: user.id });
-    session = (await deps.rpc<string>('consume_capture_session', {
+    const [consumed] = await deps.rpc<Array<{ state: string; opened_at: string | null }>>('consume_capture_session', {
       p_session_id: signals.session_id,
       p_user_id: user.id,
-    })) as SessionState;
+    });
+    session = (consumed?.state ?? 'missing') as SessionState;
+    // A live capture's shutter time must fall inside its camera session.
+    if (consumed?.opened_at) {
+      const t = shutterAt.getTime();
+      shutterInSession = t >= Date.parse(consumed.opened_at) - SESSION_SLACK_MS &&
+        t <= now.getTime() + SESSION_SLACK_MS;
+    }
   }
 
   let attest: AttestState = 'unavailable';
@@ -128,7 +156,8 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
       userId: user.id,
       keyId: signals.app_attest.key_id,
       assertion: signals.app_attest.assertion,
-      clientData: `${nonce}${imageSha}`,
+      // The assertion covers the image and every signal, so a proxy cannot rewrite the fix.
+      clientData: `${nonce}${imageSha}${signalsSha}`,
     });
   }
 
@@ -169,7 +198,7 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
   let globalBest: { workId: string; similarity: number; inGeofence: boolean } | null = null;
   let embedderDown = false;
   const preFail = signals.fix.mocked || ['missing', 'used', 'expired'].includes(session) || behavior?.image_seen ||
-    venueProhibited;
+    venueProhibited || !shutterInSession || (behavior?.captures_last_hour ?? 0) >= MAX_PER_HOUR || attest === 'invalid';
   if (!preFail) {
     const emb = await deps.embed(jpeg).catch(() => null);
     if (!emb) {
@@ -223,8 +252,10 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
     speedKmhSinceLast: speed,
     venueProhibited,
     globalBest,
+    shutterInSession,
+    trustedTester: deps.isTrustedTester(user.id),
   });
-  if (embedderDown) {
+  if (embedderDown && !result.reasons.some((r) => HARD_FAILS.has(r))) {
     // Not the user's fault: keep it pending and re-score later. The aimed-at
     // work is kept only if it is one of the public candidates here.
     const hint = rows.some((r) => r.work_id === signals.work_id) ? signals.work_id ?? null : null;
@@ -239,9 +270,10 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
   const photoPath = keepPhoto ? `${user.id}/${crypto.randomUUID()}.jpg` : null;
   if (photoPath) await deps.uploadPhoto(photoPath, jpeg);
 
-  const [rec] = await deps.rpc<Array<{ capture_id: string; captured_on: string; points: number; repeat: boolean }>>(
-    'record_capture',
-    {
+  type Recorded = { capture_id: string; captured_on: string; points: number; repeat: boolean; status: string };
+  let rec: Recorded;
+  try {
+    [rec] = await deps.rpc<Recorded[]>('record_capture', {
       p_user_id: user.id,
       p_work_id: result.workId,
       p_venue_id: captureVenue,
@@ -267,8 +299,17 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
       p_lng: signals.fix.lng,
       p_accuracy_m: signals.fix.accuracy_m,
       p_photo_path: photoPath,
-    },
-  );
+    });
+  } catch (e) {
+    if (photoPath) await deps.removePhoto(photoPath).catch(() => {});
+    console.error('record_capture failed', e instanceof Error ? e.message : e);
+    return json(500, { error: 'internal' });
+  }
+  // The database has the last word (it re-checks the hourly cap under a lock).
+  if (rec.status === 'rejected' && result.status !== 'rejected') {
+    result = { ...result, status: 'rejected', reasons: ['rate_limited'] };
+    if (photoPath) await deps.removePhoto(photoPath).catch(() => {});
+  }
 
   const work = result.workId && result.status !== 'rejected' ? await deps.workSummary(result.workId) : null;
   return json(200, {

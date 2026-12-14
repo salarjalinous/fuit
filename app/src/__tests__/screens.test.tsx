@@ -60,11 +60,11 @@ it('Explore lists works with a Map / List switch', async () => {
   expect((await screen.findAllByTestId(/^explore-work-/)).length).toBeGreaterThan(0);
 });
 
-it('Capture explains location before anything else and hides the camera until it ships', async () => {
+it('Capture explains location first and offers the in-app camera', async () => {
   await open('/capture');
   expect(screen.getByTestId('capture-use-location')).toBeTruthy();
-  expect(screen.getByTestId('camera-soon')).toBeTruthy();
-  expect(screen.queryByTestId('open-camera')).toBeNull();
+  expect(screen.getByTestId('open-camera')).toBeTruthy();
+  expect(screen.queryByTestId('camera-soon')).toBeNull();
 });
 
 it('Social shows only activity older than 24 hours, by venue and day', async () => {

@@ -31,7 +31,9 @@ Server side only (`supabase/functions/verify-capture/score.ts`, pure and unit te
 
 Thresholds: **0.80+ verified, 0.50 to 0.80 pending, under 0.50 rejected**. Constants live in one file and are tuned in the field test (Dec 31). Model: open CLIP ViT-B/32 (`laion2b_s34b_b79k`, 512 dims) behind an embedder HTTP interface (`POST /embed`); the model name is stored with every embedding and capture so a swap re-embeds the catalog. DINOv2 is a candidate for the field test because it is stronger at same-object retrieval.
 
-Hard fails (rejected regardless of score): simulated location flag, session missing on a live capture or reused, image hash already seen, impossible travel (over 300 km/h since the last capture), more than 60 captures in an hour, App Attest assertion present but invalid, venue photo policy `prohibited` (reason `venue_no_photo`, check-in only).
+Caps (pending at best, whatever the score): no valid App Attest assertion unless the account is an allowlisted field tester (`TRUSTED_TESTER_IDS`), image similarity 0.97+ (likely the catalog image itself), indoor mode, offline queue. The assertion signs `nonce || sha256(stripped image) || sha256(raw signals)`, so a proxy cannot rewrite the fix.
+
+Hard fails (rejected regardless of score): shutter time outside the camera session, simulated location flag, session missing on a live capture or reused, image hash already seen, impossible travel (over 300 km/h since the last capture), more than 60 captures in an hour, App Attest assertion present but invalid, venue photo policy `prohibited` (reason `venue_no_photo`, check-in only).
 
 Not here: if no candidate in the geofence passes the image ramp, the function searches all public embeddings once. A strong match (top1 0.90+) elsewhere returns `not_here` and logs a provenance `challenge` event (internal; a work's status changes only after independent corroboration and human review). Unmatched: `unrecognized`, with "Report a missing work" (review queue, no points).
 
