@@ -10,10 +10,10 @@ insert into auth.users (id) values
   ('60000000-0000-0000-0000-00000000000c'),
   ('60000000-0000-0000-0000-00000000000d'),
   ('60000000-0000-0000-0000-00000000000e');
-update public.profiles set username = 'ann', age_band = '18_plus', terms_accepted_at = now() where id = '60000000-0000-0000-0000-00000000000a';
-update public.profiles set username = 'ben', age_band = '18_plus', terms_accepted_at = now() where id = '60000000-0000-0000-0000-00000000000b';
-update public.profiles set username = 'cat', age_band = '18_plus', terms_accepted_at = now() where id = '60000000-0000-0000-0000-00000000000c';
-update public.profiles set username = 'max', age_band = '13_17', terms_accepted_at = now() where id = '60000000-0000-0000-0000-00000000000d';
+update public.profiles set username = 'ann', age_band = '18_plus', terms_accepted_at = now(), terms_version = '2026-12-14' where id = '60000000-0000-0000-0000-00000000000a';
+update public.profiles set username = 'ben', age_band = '18_plus', terms_accepted_at = now(), terms_version = '2026-12-14' where id = '60000000-0000-0000-0000-00000000000b';
+update public.profiles set username = 'cat', age_band = '18_plus', terms_accepted_at = now(), terms_version = '2026-12-14' where id = '60000000-0000-0000-0000-00000000000c';
+update public.profiles set username = 'max', age_band = '13_17', terms_accepted_at = now(), terms_version = '2026-12-14' where id = '60000000-0000-0000-0000-00000000000d';
 update public.profiles set username = 'ned', age_band = '18_plus' where id = '60000000-0000-0000-0000-00000000000e';
 
 insert into public.venues (id, name, kind, location, source_name, source_id, opted_out) values
@@ -26,7 +26,7 @@ insert into public.works (id, source_name, source_id, title, venue_id, location,
 
 -- Ben's captures: one old (shows), one fresh (held 24 h), one hidden, one sensitive, one at an opted-out venue.
 insert into public.captures (id, user_id, work_id, venue_id, captured_at, captured_on, status, score, image_sha256, hide_from_activity) values
-  ('63000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-00000000000b', '62000000-0000-0000-0000-000000000001', '61000000-0000-0000-0000-000000000001', now() - interval '2 days', current_date - 2, 'verified', 0.9, 's1', false),
+  ('63000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-00000000000b', '62000000-0000-0000-0000-000000000001', '61000000-0000-0000-0000-000000000001', now() - interval '3 days', current_date - 3, 'verified', 0.9, 's1', false),
   ('63000000-0000-0000-0000-000000000002', '60000000-0000-0000-0000-00000000000b', '62000000-0000-0000-0000-000000000001', '61000000-0000-0000-0000-000000000001', now() - interval '2 hours', current_date, 'verified', 0.9, 's2', false),
   ('63000000-0000-0000-0000-000000000003', '60000000-0000-0000-0000-00000000000b', '62000000-0000-0000-0000-000000000001', '61000000-0000-0000-0000-000000000001', now() - interval '3 days', current_date - 3, 'verified', 0.9, 's3', true),
   ('63000000-0000-0000-0000-000000000004', '60000000-0000-0000-0000-00000000000b', '62000000-0000-0000-0000-000000000002', '61000000-0000-0000-0000-000000000001', now() - interval '3 days', current_date - 3, 'verified', 0.9, 's4', false),
@@ -71,7 +71,7 @@ begin
   assert (select count(*) from public.friends_activity()) = 1, 'activity rules not applied';
   select * into r from public.friends_activity();
   assert r.capture_id = '63000000-0000-0000-0000-000000000001', 'wrong capture in activity';
-  assert r.username = 'ben' and r.venue_name = 'The Met' and r.captured_on = current_date - 2, 'activity fields';
+  assert r.username = 'ben' and r.venue_name = 'The Met' and r.captured_on = current_date - 3, 'activity fields';
 end $$;
 
 -- The minor cannot use social at all, and cannot raise their own age band.

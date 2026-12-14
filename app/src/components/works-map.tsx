@@ -7,6 +7,9 @@ import type { LatLng } from '@/lib/works/types';
 
 const token = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
 if (token) Mapbox.setAccessToken(token);
+// Mapbox telemetry sends device location to Mapbox; Fuit never shares precise
+// location with analytics vendors (AGENTS.md privacy defaults), so it stays off.
+Mapbox.setTelemetryEnabled(false);
 
 export const hasMapboxToken = Boolean(token);
 

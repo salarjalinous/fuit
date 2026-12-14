@@ -43,3 +43,9 @@ export async function setAnalyticsOptOut(optedOut: boolean): Promise<void> {
   if (!ph) return;
   await (optedOut ? ph.optOut() : ph.optIn());
 }
+
+/** True when this device has opted out of analytics (or analytics is off). */
+export function analyticsOptedOut(): boolean {
+  return getAnalytics()?.optedOut ?? true;
+}
+

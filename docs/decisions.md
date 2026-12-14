@@ -198,3 +198,9 @@ Format: decision, alternatives, why, reversibility. Newest first. "Proposed" ent
 - **Alternatives:** The plain question only; community Nitro modules for the same API.
 - **Why:** The spec names Declared Age Range, and it shares a range, never a birth date. The Expo module is maintained with the SDK. We skip it below iOS 26 because there it reports an adult for everyone.
 - **Reversibility:** Easy. One screen and one helper; the native module and entitlement ship in the same new build as App Attest.
+
+## 2026-12-14 Social hardening after the S9 threat review
+- **Decision:** Friends' activity is released at New York midnight two calendar days after the capture (and never under 24 h), and only for works on view indoors; outdoor works never appear because their point ties a person to a place. Lookups, follow requests, reports, activity reads and username checks are counted in `social_rate_events` with hourly and daily caps. Declines stick for 30 days and look like a pending request to the requester. `report_user` answers the same for unknown names. Terms can only be accepted through `accept_terms` at the current version. On iOS 26+ only Declared Age Range unlocks Social (a decline offers a retry); elsewhere a birth year is asked and mapped to a band on device. Account gains an analytics opt-out, policy links and a contact row.
+- **Alternatives:** Rolling 24 h delay (leaks capture time to a polling follower); self-declared yes/no fallback (a minor can tap yes).
+- **Why:** Fixes 1, 2, 3, 5 and the in-app part of 6 from `docs/security/social-threat-model.md`, which must ship before submission.
+- **Reversibility:** Easy. Functions and screens only, plus one rate-event table and a `declined_at` column.

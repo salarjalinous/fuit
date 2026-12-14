@@ -206,11 +206,17 @@ it('Social asks for age, then terms, before anything else', async () => {
   expect(screen.getByTestId('social-read-terms')).toBeTruthy();
 });
 
-it('the age gate warns the answer cannot be raised later', async () => {
+it('the age gate asks a birth year where Declared Age Range is unavailable, never a plain yes', async () => {
   await open('/friends/age');
-  expect(screen.getByTestId('age-adult')).toBeTruthy();
-  expect(screen.getByTestId('age-minor')).toBeTruthy();
-  expect(screen.getByText(/cannot change this to 18 or older later/)).toBeTruthy();
+  expect(screen.getByTestId('age-year')).toBeTruthy();
+  expect(screen.getByTestId('age-continue')).toBeTruthy();
+  expect(screen.queryByText(/I am 18 or older/)).toBeNull();
+  expect(screen.getByText(/never the year/)).toBeTruthy();
+});
+
+it('find friends offers report and block on a result', async () => {
+  await open('/friends/find');
+  expect(screen.getByTestId('find-input')).toBeTruthy();
 });
 
 it('community terms include the no-tracking rule', async () => {

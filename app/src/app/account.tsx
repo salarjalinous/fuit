@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { analyticsOptedOut, setAnalyticsOptOut } from '@/lib/analytics';
 import { deleteAccount, useProfile } from '@/lib/auth/profile';
+import { getSupabase } from '@/lib/supabase';
 import { signOut } from '@/lib/auth/session';
 
 /** Account: sign out and in-app deletion (App Store 5.1.1(v)). Linked from Profile settings. */
@@ -13,6 +15,13 @@ export default function AccountScreen() {
   const theme = useTheme();
   const { profile } = useProfile();
   const [busy, setBusy] = useState(false);
+  const [optedOut, setOptedOut] = useState(analyticsOptedOut);
+
+  async function toggleAnalytics(off: boolean) {
+    setOptedOut(off);
+    await setAnalyticsOptOut(off);
+    if (profile) await getSupabase()?.from('profiles').update({ analytics_opt_out: off }).eq('id', profile.id);
+  }
 
   function confirmDelete() {
     Alert.alert(
@@ -42,8 +51,50 @@ export default function AccountScreen() {
   return (
     <View style={[styles.fill, { backgroundColor: theme.background }]}>
       <ThemedText type="subtitle">{profile?.username ?? 'Account'}</ThemedText>
-      <Pressable accessibilityRole="button" onPress={() => signOut().then(() => router.dismissAll())} style={styles.row}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => signOut().then(() => router.dismissAll())}
+        style={styles.row}>
         <ThemedText>Sign out</ThemedText>
+      </Pressable>
+      <View style={styles.switchRow}>
+        <View style={{ flex: 1 }}>
+          <ThemedText>Share usage analytics</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Anonymous app usage, never your location. Helps us fix what is broken.
+          </ThemedText>
+        </View>
+        <Switch
+          value={!optedOut}
+          onValueChange={(on) => toggleAnalytics(!on)}
+          trackColor={{ true: theme.accent, false: theme.drawing }}
+          thumbColor={theme.background}
+          ios_backgroundColor={theme.drawing}
+          accessibilityLabel="Share usage analytics"
+          testID="account-analytics"
+        />
+      </View>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => Linking.openURL('https://fuit.app/guidelines')}
+        style={styles.row}>
+        <ThemedText>Community guidelines</ThemedText>
+      </Pressable>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => Linking.openURL('https://fuit.app/privacy')}
+        style={styles.row}>
+        <ThemedText>Privacy policy</ThemedText>
+      </Pressable>
+      <Pressable
+        accessibilityRole="link"
+        testID="account-contact"
+        onPress={() => Linking.openURL('mailto:hello@fuit.app?subject=Fuit%20support')}
+        style={styles.row}>
+        <ThemedText>Contact and safety</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          hello@fuit.app. We answer safety reports within a day.
+        </ThemedText>
       </Pressable>
       <Pressable accessibilityRole="button" disabled={busy} onPress={confirmDelete} style={styles.row}>
         <ThemedText style={{ color: theme.accent }}>{busy ? 'Deleting' : 'Delete account'}</ThemedText>
@@ -55,4 +106,5 @@ export default function AccountScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1, padding: Spacing.four, gap: Spacing.three },
   row: { paddingVertical: Spacing.two },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two },
 });

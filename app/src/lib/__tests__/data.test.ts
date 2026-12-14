@@ -250,3 +250,20 @@ describe('declared age range', () => {
     expect(declaredAgeRangeSupported('android', 36)).toBe(false);
   });
 });
+
+describe('birth year age band', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { bandFromBirthYear } = require('@/lib/age/declared-range');
+  const now = new Date(2026, 11, 14);
+  it('maps years to bands and asks about the birthday in the edge years', () => {
+    expect(bandFromBirthYear(1990, now, null)).toBe('18_plus');
+    expect(bandFromBirthYear(2008, now, null)).toBe('ask_birthday');
+    expect(bandFromBirthYear(2008, now, true)).toBe('18_plus');
+    expect(bandFromBirthYear(2008, now, false)).toBe('13_17');
+    expect(bandFromBirthYear(2011, now, null)).toBe('13_17');
+    expect(bandFromBirthYear(2013, now, false)).toBe('under_13');
+    expect(bandFromBirthYear(2018, now, null)).toBe('under_13');
+    expect(bandFromBirthYear(3000, now, null)).toBeNull();
+    expect(bandFromBirthYear(NaN, now, null)).toBeNull();
+  });
+});

@@ -39,3 +39,22 @@ export async function askDeviceAgeBand(): Promise<AgeBand | 'unavailable'> {
     return 'unavailable';
   }
 }
+
+/**
+ * Band from a birth year, for devices without Declared Age Range. Worked out on
+ * the device; the year is never sent. `hadBirthday` settles the year someone turns 18.
+ */
+export function bandFromBirthYear(
+  year: number,
+  now: Date,
+  hadBirthday: boolean | null,
+): AgeBand | 'ask_birthday' | null {
+  const thisYear = now.getFullYear();
+  if (!Number.isInteger(year) || year < thisYear - 120 || year > thisYear) return null;
+  const age = thisYear - year - (hadBirthday === false ? 1 : 0);
+  if (thisYear - year === 18 && hadBirthday === null) return 'ask_birthday';
+  if (thisYear - year === 13 && hadBirthday === null) return 'ask_birthday';
+  if (age >= 18) return '18_plus';
+  if (age >= 13) return '13_17';
+  return 'under_13';
+}

@@ -6,7 +6,7 @@ begin;
 insert into auth.users (id) values
   ('50000000-0000-0000-0000-000000000001'),
   ('50000000-0000-0000-0000-000000000002');
-update public.profiles set username = 'curator1' where id = '50000000-0000-0000-0000-000000000001';
+update public.profiles set username = 'curator1', age_band = '18_plus' where id = '50000000-0000-0000-0000-000000000001';
 
 insert into public.venues (id, name, kind, location, source_name, source_id, opted_out) values
   ('51000000-0000-0000-0000-000000000001', 'The Met', 'museum', 'SRID=4326;POINT(-73.9632 40.7794)', 't', 'met', false);
