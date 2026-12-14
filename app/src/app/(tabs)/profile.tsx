@@ -1,26 +1,22 @@
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Thumb } from '@/components/ui/art-image';
+import { TextButton } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { Section } from '@/components/ui/section';
 import { Spacing } from '@/constants/theme';
 import { workHref } from '@/lib/navigation';
-import {
-  PREVIEW_EXHIBITS,
-  PREVIEW_MEMBER_SINCE,
-  PREVIEW_TASTE,
-  PREVIEW_USERNAME,
-  previewCaptures,
-} from '@/lib/preview/data';
+import { useProfile } from '@/lib/auth/profile';
+import { memberSinceLabel } from '@/lib/dates';
+import { PREVIEW_EXHIBITS, PREVIEW_TASTE, previewCaptures } from '@/lib/preview/data';
 import { streakWeeks } from '@/lib/streak/weekly';
 import { yourEye } from '@/lib/taste/your-eye';
 import { capturesByVenue } from '@/lib/works/venues';
 
-const SAMPLE = 'Sample until sign-in arrives';
 
 /**
  * Profile (spec section 8): header, Your eye, where you have been (by venue,
@@ -33,26 +29,50 @@ export default function ProfileScreen() {
   const points = captures.reduce((n, c) => n + c.points, 0);
   const eye = yourEye(PREVIEW_TASTE);
   const venues = capturesByVenue(captures.map((c) => c.work));
+  const { profile } = useProfile();
+  const signedIn = !!profile;
 
   return (
     <Screen
       testID="profile-screen"
       right={
-        <Pressable accessibilityRole="button" accessibilityLabel="Settings" hitSlop={12} style={styles.gear}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Account and settings"
+          hitSlop={12}
+          style={styles.gear}
+          testID="profile-settings"
+          onPress={() => router.push(signedIn ? '/account' : { pathname: '/sign-in', params: { next: 'profile' } })}>
           <Icon name="gearshape" size={20} />
         </Pressable>
       }>
-      <ThemedText type="title" accessibilityRole="header" style={styles.name}>
-        {PREVIEW_USERNAME}
-      </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        fuit hic since {PREVIEW_MEMBER_SINCE}
-      </ThemedText>
+      {profile ? (
+        <View testID="profile-header">
+          <ThemedText type="title" accessibilityRole="header" style={styles.name}>
+            {profile.username ?? 'Choose a username'}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            fuit hic since {memberSinceLabel(profile.memberSince)}
+          </ThemedText>
+        </View>
+      ) : (
+        <View testID="profile-signed-out">
+          <ThemedText type="title" accessibilityRole="header" style={styles.name}>
+            Your logbook
+          </ThemedText>
+          <ThemedText type="default">Sign in to keep your captures, streak and exhibits.</ThemedText>
+          <TextButton
+            label="Sign in"
+            testID="profile-sign-in"
+            onPress={() => router.push({ pathname: '/sign-in', params: { next: 'profile' } })}
+          />
+        </View>
+      )}
       <ThemedText type="caption" themeColor="textSecondary" style={styles.stats}>
         {weeks}-week streak · {captures.length} captures · {points.toLocaleString('en-US')} points
       </ThemedText>
       <ThemedText type="caption" themeColor="textSecondary">
-        {SAMPLE}
+        Stats and the sections below are samples until your captures sync
       </ThemedText>
 
       {eye ? (

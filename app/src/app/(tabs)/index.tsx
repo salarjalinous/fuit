@@ -25,7 +25,7 @@ import { activityDay, visibleActivity } from '@/lib/social/activity';
 import { localDate, todayTitle } from '@/lib/dates';
 import { streakLine, weekMarks } from '@/lib/streak/weekly';
 
-const SAMPLE = 'Sample until sign-in arrives';
+const SAMPLE = 'Sample data for now';
 
 
 /**

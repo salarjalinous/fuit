@@ -78,7 +78,7 @@ export default function CaptureScreen() {
         )}
       </View>
 
-      <Section title="Your exhibits" note="Sample until sign-in arrives" testID="capture-exhibits">
+      <Section title="Your exhibits" note="Sample data for now" testID="capture-exhibits">
         <View style={styles.rows}>
           {PREVIEW_EXHIBITS.map((e) => (
             <View key={e.id} style={styles.exhibit}>
