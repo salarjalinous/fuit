@@ -321,7 +321,7 @@ it('signed in, Profile lists unverified captures apart, labeled, and leaves them
   await open('/profile');
   expect(screen.getByTestId('profile-unverified')).toHaveTextContent(/Not verified/);
   expect(screen.getByTestId('unverified-unrecognized')).toHaveTextContent(/Not recognized/);
-  expect(screen.getByTestId('profile-unverified')).toHaveTextContent(/No points until a capture is verified/);
+  expect(screen.getByTestId('profile-unverified')).toHaveTextContent(/No points until verified/);
   expect(screen.getByText(/0 captures · 0 points/)).toBeTruthy();
   expect(screen.getByTestId('profile-empty')).toHaveTextContent(/No verified captures yet/);
 });

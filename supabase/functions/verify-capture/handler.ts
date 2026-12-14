@@ -223,6 +223,7 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
 
   // Embed only when the capture can still pass, to save the model call.
   let model: string | null = null;
+  let vector: string | null = null;
   let candidates: Candidate[] = rows.map((r) => ({
     workId: r.work_id,
     distanceM: r.distance_m,
@@ -239,7 +240,7 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
       embedderDown = true;
     } else {
       model = emb.model;
-      const vector = `[${emb.embedding.join(',')}]`;
+      vector = `[${emb.embedding.join(',')}]`;
       if (rows.length > 0) {
         const sims = await deps.rpc<Array<{ work_id: string; similarity: number }>>('match_embeddings', {
           query: vector,
@@ -344,6 +345,15 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
   if (rec.status === 'rejected' && result.status !== 'rejected') {
     result = { ...result, status: 'rejected', reasons: ['rate_limited'] };
     if (photoPath) await deps.removePhoto(photoPath).catch(() => {});
+  }
+
+  // Works not in the catalog (decided by Salar 2026-12-14): keep the image fingerprint, never the
+  // photo, so the capture can verify later if the work is added at this venue. The database
+  // re-checks that the stored capture is rejected for `unrecognized` alone and has a venue.
+  if (vector && model && captureVenue && result.status === 'rejected' && result.reasons.join() === 'unrecognized') {
+    await deps
+      .rpc('save_capture_fingerprint', { p_capture_id: rec.capture_id, p_embedding: vector, p_model: model })
+      .catch((e) => console.error('save_capture_fingerprint failed', e instanceof Error ? e.message : e));
   }
 
   const work = result.workId && result.status !== 'rejected' ? await deps.workSummary(result.workId) : null;
