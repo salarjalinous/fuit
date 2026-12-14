@@ -65,6 +65,10 @@ begin
   assert not exists (select 1 from public.shared_exhibit((select coalesce(share_token, '') from public.exhibits where id = ex))),
     'private exhibit visible by link';
 
+  -- Themes come from a fixed list.
+  begin update public.exhibits set theme = 'neon' where id = ex; raise exception 'unknown theme accepted';
+    exception when check_violation then null; end;
+  update public.exhibits set theme = 'dark_gallery' where id = ex;
   update public.exhibits set visibility = 'link' where id = ex;
   select share_token into tok from public.exhibits where id = ex;
   assert length(tok) = 24, 'share token not generated';
@@ -98,6 +102,7 @@ begin
   assert n = 1 and works = array['Cypresses'], format('shared exhibit rows: %s %s', n, works);
   assert (select curator from public.shared_exhibit(current_setting('fuit.test_token')) limit 1) = 'curator1', 'curator name missing';
   assert (select item_note from public.shared_exhibit(current_setting('fuit.test_token')) limit 1) = 'Look at the brushwork', 'note missing';
+  assert (select theme from public.shared_exhibit(current_setting('fuit.test_token')) limit 1) = 'dark_gallery', 'theme missing';
   assert not exists (select 1 from public.shared_exhibit('nottherighttokennotright')), 'wrong token returned rows';
   assert not exists (select 1 from public.shared_exhibit(null)), 'null token returned rows';
   begin

@@ -9,17 +9,8 @@ import { Section } from '@/components/ui/section';
 import { Spacing } from '@/constants/theme';
 import { CAMERA_READY, openCamera } from '@/lib/navigation';
 import { findWork } from '@/lib/works/cache';
-import { earnsPoints, type PublicWork } from '@/lib/works/types';
-
-const CONTEXT: Record<PublicWork['sensitivity'], string | null> = {
-  none: null,
-  human_remains:
-    'This object contains human remains. It is shown for context only: it earns no points and has no reactions or stats.',
-  sacred: 'This is a sacred or ceremonial object. It is shown for context only: no points, reactions or stats.',
-  contested:
-    'Ownership or repatriation of this object is contested. It is shown for context only: no points, reactions or stats.',
-  needs_review: 'This record is waiting for a curator to review it. No points until then.',
-};
+import { byline as bylineOf, creditLine, displayLine, SENSITIVITY_CONTEXT } from '@/lib/works/describe';
+import { earnsPoints } from '@/lib/works/types';
 
 /**
  * Work detail (spec section 6). The whole image with its credit line, evidence
@@ -38,10 +29,10 @@ export default function WorkScreen() {
     );
   }
 
-  const byline = [work.artist, work.dateText].filter(Boolean).join(', ');
-  const credit = [work.creditLine, work.imageLicense ? `Image: ${work.imageLicense}` : null].filter(Boolean).join('. ');
-  const context = CONTEXT[work.sensitivity];
-  const status = work.displayStatus === 'outdoor' ? `Outdoors at ${work.venueName}` : `Reported on view at ${work.venueName}`;
+  const byline = bylineOf(work);
+  const credit = creditLine(work);
+  const context = SENSITIVITY_CONTEXT[work.sensitivity];
+  const status = displayLine(work);
 
   return (
     <Screen testID="work-screen" underHeader>

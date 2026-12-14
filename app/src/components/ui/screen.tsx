@@ -28,9 +28,16 @@ export function Screen({
       testID={testID}
       style={{ backgroundColor: theme.background }}
       contentInsetAdjustmentBehavior="never"
+      // Fields stay above the keyboard on iOS; taps on buttons work while it is open.
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
       contentContainerStyle={[
         styles.content,
-        { paddingTop: underHeader ? Spacing.three : insets.top + Spacing.five, paddingBottom: insets.bottom + BottomTabInset + Spacing.five },
+        {
+          paddingTop: underHeader ? Spacing.three : insets.top + Spacing.five,
+          paddingBottom: insets.bottom + BottomTabInset + Spacing.five,
+        },
       ]}>
       <View style={styles.inner}>
         {title || right ? (

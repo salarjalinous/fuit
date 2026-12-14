@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { Section } from '@/components/ui/section';
 import { Spacing } from '@/constants/theme';
-import { exhibitHref, workHref } from '@/lib/navigation';
+import { capturesHref, roomHref } from '@/lib/navigation';
 import { useProfile } from '@/lib/auth/profile';
 import { memberSinceLabel } from '@/lib/dates';
 import { totalPoints, useLogbook, venueCounts } from '@/lib/data/logbook';
@@ -122,9 +122,9 @@ export default function ProfileScreen() {
             {exhibitList.exhibits.slice(0, 2).map((e) => (
               <Pressable
                 key={e.id}
-                disabled={sample}
-                accessibilityRole={sample ? undefined : 'link'}
-                onPress={() => router.push(exhibitHref(e.id))}
+                accessibilityRole="link"
+                testID={`profile-exhibit-${e.id}`}
+                onPress={() => router.push(roomHref(e.id))}
                 style={styles.exhibit}>
                 <Thumb uri={e.coverUrl} size="100%" />
                 <ThemedText type="default" style={{ marginTop: Spacing.two }}>
@@ -143,7 +143,7 @@ export default function ProfileScreen() {
         <Section title="Captures" testID="profile-captures">
           <View style={styles.grid}>
             {captures.map((c) => (
-              <Link key={c.id} href={workHref(c.work.id)} asChild>
+              <Link key={c.id} href={capturesHref(c.id)} asChild>
                 <Pressable style={styles.cell} accessibilityRole="link" accessibilityLabel={c.work.title}>
                   <Thumb uri={c.work.imageUrl} size="100%" />
                 </Pressable>

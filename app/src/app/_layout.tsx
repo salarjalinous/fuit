@@ -68,16 +68,21 @@ export default function RootLayout() {
           <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal', headerShown: false }} />
           <Stack.Screen name="capture-result" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="sign-in" options={{ presentation: 'modal', headerShown: false }} />
-          <Stack.Screen name="choose-username" options={{ presentation: 'modal', headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen
+            name="choose-username"
+            options={{ presentation: 'modal', headerShown: false, gestureEnabled: false }}
+          />
           <Stack.Screen name="auth/callback" options={{ headerShown: false, animation: 'none' }} />
           <Stack.Screen name="account" options={{ title: 'Account', headerBackTitle: 'Back' }} />
           <Stack.Screen name="exhibit/new" options={{ title: 'New exhibit', headerBackTitle: 'Back' }} />
           <Stack.Screen name="exhibit/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
           <Stack.Screen name="exhibit/add" options={{ title: 'Add works', presentation: 'modal' }} />
+          <Stack.Screen name="exhibit/room" options={{ presentation: 'fullScreenModal', headerShown: false }} />
           <Stack.Screen name="friends/index" options={{ title: 'Friends', headerBackTitle: 'Back' }} />
           <Stack.Screen name="friends/find" options={{ title: 'Find friends', headerBackTitle: 'Back' }} />
           <Stack.Screen name="friends/age" options={{ title: '', presentation: 'modal' }} />
           <Stack.Screen name="friends/terms" options={{ title: '', presentation: 'modal' }} />
+          <Stack.Screen name="captures" options={{ title: '', headerBackTitle: 'Back' }} />
           <Stack.Screen name="moderation" options={{ title: 'Moderation', headerBackTitle: 'Back' }} />
         </Stack>
       </ThemeProvider>
