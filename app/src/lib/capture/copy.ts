@@ -43,6 +43,16 @@ export function statusLine(status: CaptureStatus, repeat: boolean): string {
   return '';
 }
 
+/** Shown when a capture is saved on the phone to send later (offline queue). */
+export const QUEUED_COPY = {
+  title: 'Saved',
+  body: "We'll check it when you're back online. It waits on this phone for up to a day.",
+};
+
+export function queuedLine(count: number): string {
+  return `${count} ${count === 1 ? 'capture' : 'captures'} waiting to upload`;
+}
+
 export const VISIT_REACTIONS = [
   { value: 'moved', label: 'Moved me' },
   { value: 'glad', label: 'Glad I saw it' },

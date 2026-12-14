@@ -113,7 +113,7 @@ Points (written inside `record_capture`, one transaction): first verified captur
 | Sensitive or needs_review work | Capture allowed where photography is permitted, zero points, context card instead of the points line |
 | In-copyright work | Capture allowed; photo private; no catalog image unless licensed |
 | Same photo uploaded twice | Hard fail `replayed_image` |
-| Offline | Queued, pending at best, dropped after 24 h; field note saved with it and discarded if rejected |
+| Offline | Queued, pending at best, dropped after 24 h; field note saved with it and discarded if rejected. At most 20 queued (oldest dropped first), sent oldest first by the signed-in owner only (`app/src/lib/capture/queue.ts`) |
 | Repeat capture | Recorded, no points, result says "Captured again" |
 | Embedder down | Capture stored as pending with reason `embedder_unavailable`, re-scored by a retry job |
 

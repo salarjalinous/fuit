@@ -5,12 +5,14 @@ import { FuitHicStamp } from '@/components/capture/stamp';
 import { ThemedText } from '@/components/themed-text';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { rejectCopy, statusLine } from '@/lib/capture/copy';
+import { QUEUED_COPY, rejectCopy, statusLine } from '@/lib/capture/copy';
 import type { VerifyResponse } from '@/lib/capture/types';
 
 export type ResultState =
   | { kind: 'verifying' }
   | { kind: 'done'; result: VerifyResponse }
+  /** No connection: saved on the phone and sent later (capture spec, Offline). */
+  | { kind: 'queued'; id: string }
   | { kind: 'error'; message: string; offline: boolean };
 
 type Props = {
@@ -22,7 +24,7 @@ type Props = {
   onNote?(): void;
 };
 
-/** Verifying, verified, pending, rejected, and error states after the shutter. */
+/** Verifying, verified, pending, rejected, queued, and error states after the shutter. */
 export function ResultView({ state, photoUri, username, onDone, onRetry, onNote }: Props) {
   const theme = useTheme();
   const photo = photoUri ? (
@@ -36,6 +38,22 @@ export function ResultView({ state, photoUri, username, onDone, onRetry, onNote 
         <View style={styles.row}>
           <ActivityIndicator color={theme.textSecondary} />
           <ThemedText themeColor="textSecondary">Checking the line</ThemedText>
+        </View>
+      </View>
+    );
+  }
+
+  if (state.kind === 'queued') {
+    return (
+      <View style={[styles.center, { backgroundColor: theme.background }]} testID="capture-queued">
+        {photo}
+        <ThemedText type="subtitle">{QUEUED_COPY.title}</ThemedText>
+        <ThemedText themeColor="textSecondary" style={styles.centerText}>
+          {QUEUED_COPY.body}
+        </ThemedText>
+        <View style={styles.actions}>
+          {onNote ? <Button label="Add a field note" onPress={onNote} /> : null}
+          <Button label="Done" onPress={onDone} primary />
         </View>
       </View>
     );

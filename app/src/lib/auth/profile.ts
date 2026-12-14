@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
+import { clearCaptureQueue } from '@/lib/capture/queue';
 import { getSupabase } from '@/lib/supabase';
 
 import { useSession } from './session';
@@ -73,6 +74,8 @@ export async function deleteAccount(): Promise<void> {
   const supabase = getSupabase()!;
   const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
   if (error) throw new Error(error.message);
+  // Photos still waiting to upload belong to the deleted account: remove them from the phone.
+  await clearCaptureQueue().catch(() => undefined);
   await AsyncStorage.removeItem(CACHE_KEY).catch(() => undefined);
   await supabase.auth.signOut();
 }

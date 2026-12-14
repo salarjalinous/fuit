@@ -29,6 +29,10 @@ jest.mock('@/lib/supabase', () => ({ getSupabase: () => null }));
 const auth: { session: unknown; profile: unknown } = { session: null, profile: null };
 jest.mock('@/lib/auth/session', () => ({ useSession: () => auth.session }));
 jest.mock('@/lib/auth/profile', () => ({ useProfile: () => ({ profile: auth.profile, reload: () => {} }) }));
+const queue = { count: 0 };
+jest.mock('@/lib/capture/use-capture-queue', () => ({
+  useQueuedCaptureCount: (userId: string | null | undefined) => (userId ? queue.count : 0),
+}));
 
 // The signed-in user's own rows, as the data hooks return them.
 type Cap = import('@/lib/data/my-captures').MyCapture;
@@ -86,6 +90,7 @@ jest.mock('@/lib/social/api', () => {
 });
 
 beforeEach(() => {
+  queue.count = 0;
   social.gate = 'ready';
   social.rows = [
     {
@@ -166,6 +171,13 @@ it('Capture explains location first and offers the in-app camera', async () => {
   expect(screen.getByTestId('capture-use-location')).toBeTruthy();
   expect(screen.getByTestId('open-camera')).toBeTruthy();
   expect(screen.queryByTestId('camera-soon')).toBeNull();
+  expect(screen.queryByTestId('capture-waiting')).toBeNull();
+});
+
+it('Capture notes captures waiting to upload in one plain line', async () => {
+  queue.count = 2;
+  await open('/capture');
+  expect(screen.getByTestId('capture-waiting')).toHaveTextContent('2 captures waiting to upload');
 });
 
 it('Social shows friends by venue and day, never a time, with report and block', async () => {

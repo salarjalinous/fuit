@@ -5,8 +5,9 @@ import type { CaptureSignals } from './types';
  * through route params, so a deep link cannot make the app upload some other
  * file as a capture (in-app camera only).
  */
+export type CameraCapture = { uri: string; signals: CaptureSignals };
 /** `nonce` is the camera session's, kept on device to sign the capture (App Attest); null offline. */
-type Pending = { uri: string; signals: CaptureSignals; nonce: string | null };
+type Pending = CameraCapture & { nonce: string | null };
 let pending: Pending | null = null;
 
 export function setPendingCapture(p: Pending): void {
