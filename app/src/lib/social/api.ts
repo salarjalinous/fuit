@@ -15,13 +15,15 @@ import { getSupabase } from '@/lib/supabase';
 export const TERMS_VERSION = '2026-12-14';
 
 export type AgeBand = 'under_13' | '13_17' | '18_plus';
-export type SocialGate = 'needs_username' | 'needs_age' | 'under_18' | 'needs_terms' | 'ready';
+export type SocialGate = 'suspended' | 'needs_username' | 'needs_age' | 'under_18' | 'needs_terms' | 'ready';
 
 export function socialGate(p: {
   username: string | null;
   age_band: AgeBand | null;
   terms_accepted_at: string | null;
+  suspended_at?: string | null;
 }): SocialGate {
+  if (p.suspended_at) return 'suspended';
   if (!p.username) return 'needs_username';
   if (!p.age_band) return 'needs_age';
   if (p.age_band !== '18_plus') return 'under_18';
@@ -129,7 +131,7 @@ export function useSocialGate(): { gate: SocialGate | undefined; reload: () => P
     if (!session || !supabase) return;
     const { data } = await supabase
       .from('profiles')
-      .select('username, age_band, terms_accepted_at')
+      .select('username, age_band, terms_accepted_at, suspended_at')
       .eq('id', session.user.id)
       .maybeSingle();
     if (data) setGate(socialGate(data as Parameters<typeof socialGate>[0]));
@@ -180,10 +182,25 @@ export const respondFollow = (username: string, accept: boolean) =>
 export const endFollow = (username: string) => rpc<void>('end_follow', { p_username: username });
 export const blockUser = (username: string) => rpc<void>('block_user', { p_username: username });
 export const unblockUser = (username: string) => rpc<void>('unblock_user', { p_username: username });
-export const reportCapture = (captureId: string, reason: ReportReason) =>
-  rpc<string>('report_content', { p_kind: 'capture', p_target: captureId, p_reason: reason });
-export const reportUser = (username: string, reason: ReportReason) =>
-  rpc<void>('report_user', { p_username: username, p_reason: reason });
+export async function reportCapture(captureId: string, reason: ReportReason) {
+  const id = await rpc<string>('report_content', { p_kind: 'capture', p_target: captureId, p_reason: reason });
+  alertModerators();
+  return id;
+}
+export async function reportUser(username: string, reason: ReportReason) {
+  await rpc<void>('report_user', { p_username: username, p_reason: reason });
+  alertModerators();
+}
+
+/**
+ * Asks the report-alert function to email moderators about any unsent reports. Fire and
+ * forget: the report is already saved, and a failed send is retried on the next report.
+ */
+export function alertModerators() {
+  getSupabase()
+    ?.functions.invoke('report-alert', { method: 'POST' })
+    .catch(() => {});
+}
 export const acceptTerms = () => rpc<void>('accept_terms', { p_version: TERMS_VERSION });
 export const setAgeBand = (band: AgeBand) => rpc<void>('set_age_band', { p_band: band });
 

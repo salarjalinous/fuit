@@ -85,3 +85,17 @@ The app signs in with Google through Supabase in the system browser sheet, so th
 6. **Audience**: while the app is in Testing, only test users you add (up to 100) can sign in, which is fine for TestFlight. Before launch, click **Publish app**; Google then asks for the privacy policy URL on fuit.app.
 
 `fuit://auth/callback` must be in Supabase **Authentication** > **URL Configuration** > **Redirect URLs** (already added).
+
+## Moderation (report emails and moderator accounts)
+
+Reports land in the in-app Moderation screen (Account > Moderation, moderators only) and as an email to you within a minute or so. About 10 minutes.
+
+1. Resend: sign up at https://resend.com (free tier, 100 emails a day). Go to **Domains** > **Add domain**, enter `fuit.app`. Resend shows a few DNS records (DKIM and a `send` subdomain). Add them in Porkbun under **DNS** for fuit.app, then click **Verify** in Resend. They sit on subdomains, so Google Workspace mail for hello@fuit.app is untouched.
+2. In Resend **API Keys** > **Create API key**, permission **Sending access**, domain `fuit.app`. Copy it; paste it only into Supabase, never in chat.
+3. Supabase > Edge Functions > Secrets (`supabase.com/dashboard/project/<ref>/functions/secrets`): add `RESEND_API_KEY` (the key), `MODERATION_EMAILS` (where alerts go, comma-separated, for example `hello@fuit.app` plus your backup moderator), and optionally `ALERT_FROM` (default `Fuit Moderation <alerts@fuit.app>`).
+4. Run **Deploy Edge Functions** from the Actions tab so `report-alert` goes live.
+5. Make yourself (and your backup) a moderator: in Supabase **SQL Editor** run
+   `insert into public.moderators (user_id) select id from public.profiles where username in ('your_username');`
+   Remove someone with `delete from public.moderators where user_id = (select id from public.profiles where username = 'their_username');`
+
+If Resend is down or the key is missing, the report is still saved and shows in the Moderation screen; the email goes out with the next report.
