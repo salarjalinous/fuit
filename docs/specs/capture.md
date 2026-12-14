@@ -12,7 +12,7 @@ User story: "I tap Open camera at the Met, frame the painting, and press the shu
 
 1. **Open camera** (from the Capture tab or a work's detail page). The app checks foreground location permission and the venue's photo policy, then asks the server for a capture session (`capture-session` Edge Function). The session holds a one-time nonce, expires in 5 minutes, and proves the photo came from an in-app camera session.
 2. **Camera**: in-app only, flash forced off, no gallery button. While the camera is open the app records a short motion trace (accelerometer and gyroscope, about 20 Hz) and keeps a fresh GPS fix.
-3. **Shutter**: the app takes the photo, reads the EXIF flash tag, then re-encodes to JPEG at 1024 px on the long side, which drops all EXIF (including GPS). It computes the image SHA-256 and, on iOS, an App Attest assertion over `sha256(nonce || image_sha256)`.
+3. **Shutter**: the app takes the photo, reads the EXIF flash tag, then re-encodes to JPEG at 1024 px on the long side, which drops all EXIF (including GPS). On iOS it then signs the capture with App Attest over `nonce || sha256(stripped image) || sha256(raw signals)` (section 4).
 4. **Verify**: one multipart upload to `verify-capture`: the JPEG plus a signals object (section 4). The function scores, writes, and answers.
 5. **Result**: verified (stamp, points, "Look closer" fact), pending (stamp drawn in pencil, "We'll confirm this soon"), or rejected (reason and one retry tip). No network: the capture is queued on device with its signals and sent later; queued captures can be pending at best (no live session) and are dropped after 24 h.
 6. **Field note**: on verified or pending only, a sheet slides up: one-tap reaction to the visit (Moved me, Glad I saw it, Not for me), up to three feeling words, 280 characters, private. Skip is always visible. Saving never changes points.
@@ -53,10 +53,15 @@ Not here: if no candidate in the geofence passes the image ramp, the function se
   "fix": { "lat": 40.7794, "lng": -73.9632, "accuracy_m": 18, "at": "ISO time", "mocked": false },
   "motion": { "samples": 40, "accel_std": 0.03, "gyro_rms": 0.05 },
   "flash_fired": false,
-  "image_sha256": "hex",
-  "app_attest": { "key_id": "base64", "assertion": "base64" }
+  "image_sha256": "hex"
 }
 ```
+
+- `app_attest` (optional, iOS): JSON `{ "key_id": "base64", "assertion": "base64" }`. Its own field because the assertion signs a hash of the raw `signals` string. clientData is the string `nonce + sha256_hex(stripped JPEG) + sha256_hex(signals as sent)`; the device hashes its UTF-8 bytes into clientDataHash. Inside `signals` it is ignored. A malformed field counts as an invalid assertion.
+
+`POST /functions/v1/register-attest` (auth required), JSON `{ "key_id": "base64", "attestation": "base64", "session_id": "uuid" }`. The app first opens a capture session and passes its `nonce` to `attestKey` as the challenge; this consumes the session. The server verifies the attestation (Apple App Attestation Root CA, nonce extension, key id, App ID `TEAMID.app.fuit.mobile`, counter 0, production environment) and stores the key. Responses: 200 `{ key_id, environment }`; 400 `attestation_rejected` with a `code`; 409 `session_used | session_expired | session_missing | key_registered_to_another_account`; 500 `app_attest_not_configured` when `APPLE_TEAM_ID` is not set. A key already registered is never overwritten (its counter is kept).
+
+Assertion results in verify-capture: no key for this user, no live session, or no `APPLE_TEAM_ID`: unavailable (device 0.5, pending cap). Bad signature, wrong App ID, or a counter that does not increase: invalid (hard fail `attest_invalid`). Otherwise valid, and the stored counter advances by compare-and-set.
 
 Response:
 
@@ -91,7 +96,7 @@ All tables were approved in PRD section 7 on 2026-12-13. Column details below.
 | `provenance_events` | `id`, `work_id`, `capture_id`, `kind` (corroborate, challenge), `observed_status`, `cell`, `confidence` | None |
 | `review_queue` | `id`, `kind` (missing_work, challenge, pending_capture, sensitivity), `capture_id`, `work_id`, `payload`, `status` | None |
 | `capture_notes` | per `docs/specs/app-structure.md` section 10 | Own rows; insert only for own verified or pending captures |
-| `device_attest_keys` | `key_id`, `user_id`, `public_key`, `counter`, `created_at` | None |
+| `device_attest_keys` | `key_id` (base64 sha256 of the key), `user_id`, `public_key` (SubjectPublicKeyInfo DER, base64), `counter`, `created_at` | None |
 
 `venues` gains `geofence_m int default 150` (catalog column, not user data). Capture photos go to the private Storage bucket `captures`, path `{user_id}/{capture_id}.jpg`. Rejected captures keep no photo.
 
@@ -108,7 +113,7 @@ Points (written inside `record_capture`, one transaction): first verified captur
 | Sensitive or needs_review work | Capture allowed where photography is permitted, zero points, context card instead of the points line |
 | In-copyright work | Capture allowed; photo private; no catalog image unless licensed |
 | Same photo uploaded twice | Hard fail `replayed_image` |
-| Offline | Queued, pending at best, dropped after 24 h; field note saved with it and discarded if rejected |
+| Offline | Queued, pending at best, dropped after 24 h; field note saved with it and discarded if rejected. At most 20 queued (oldest dropped first), sent oldest first by the signed-in owner only (`app/src/lib/capture/queue.ts`) |
 | Repeat capture | Recorded, no points, result says "Captured again" |
 | Embedder down | Capture stored as pending with reason `embedder_unavailable`, re-scored by a retry job |
 

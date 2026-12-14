@@ -1,6 +1,8 @@
 import { assert, assertEquals } from '@std/assert';
 
+import { sha256Hex, stripJpegMetadata } from '../_shared/jpeg.ts';
 import { fixtureJpeg } from '../_shared/jpeg_test.ts';
+import v from '../_shared/testdata/capture-attest-vectors.json' with { type: 'json' };
 import { type Deps, handleVerify, type Signals } from './handler.ts';
 
 const A = '00000000-0000-4000-8000-0000000000aa';
@@ -103,7 +105,10 @@ function fakeDeps(over: Partial<World> = {}): { deps: Deps; world: World } {
   return { deps, world };
 }
 
-function request(signals: Partial<Signals> = {}, opts: { auth?: boolean; photo?: Uint8Array } = {}): Request {
+function request(
+  signals: Partial<Signals> & Record<string, unknown> = {},
+  opts: { auth?: boolean; photo?: Uint8Array; appAttest?: string } = {},
+): Request {
   const form = new FormData();
   form.set('photo', new File([(opts.photo ?? fixtureJpeg()) as BlobPart], 'c.jpg', { type: 'image/jpeg' }));
   form.set(
@@ -117,6 +122,7 @@ function request(signals: Partial<Signals> = {}, opts: { auth?: boolean; photo?:
       ...signals,
     }),
   );
+  if (opts.appAttest !== undefined) form.set('app_attest', opts.appAttest);
   const headers = opts.auth === false ? undefined : { authorization: 'Bearer t' };
   return new Request('http://x/verify-capture', { method: 'POST', body: form, headers });
 }
@@ -245,4 +251,88 @@ Deno.test('oversized bodies are refused before parsing', async () => {
     body: 'x',
   });
   assertEquals((await handleVerify(req, deps)).status, 413);
+});
+
+type AttestInput = Parameters<Deps['verifyAttest']>[0];
+
+Deno.test('app attest: the assertion field is verified over nonce, stripped image hash and raw signals hash', async () => {
+  const { deps, world } = fakeDeps({ trusted: false });
+  const seen: AttestInput[] = [];
+  deps.verifyAttest = (input) => {
+    seen.push(input);
+    return Promise.resolve('valid');
+  };
+  const req = request({}, { appAttest: JSON.stringify({ key_id: 'k1', assertion: 'YXNzZXJ0aW9u' }) });
+  const form = await req.clone().formData();
+  const rawSignals = form.get('signals') as string;
+  const res = await handleVerify(req, deps);
+  assertEquals(res.status, 200);
+  assertEquals(seen.length, 1);
+  const imageSha = await sha256Hex(stripJpegMetadata(fixtureJpeg()));
+  const signalsSha = await sha256Hex(new TextEncoder().encode(rawSignals));
+  assertEquals(seen[0], {
+    userId: USER,
+    keyId: 'k1',
+    assertion: 'YXNzZXJ0aW9u',
+    clientData: 'n'.repeat(64) + imageSha + signalsSha,
+  });
+  assertEquals((await res.json()).status, 'verified');
+  assertEquals((recordArgs(world).p_signals as { attest: string }).attest, 'valid');
+});
+
+Deno.test('app attest: an invalid assertion is a hard fail', async () => {
+  const { deps } = fakeDeps();
+  deps.verifyAttest = () => Promise.resolve('invalid');
+  const res = await handleVerify(request({}, { appAttest: JSON.stringify({ key_id: 'k1', assertion: 'eA==' }) }), deps);
+  const body = await res.json();
+  assertEquals(body.status, 'rejected');
+  assert(body.reasons.includes('attest_invalid'));
+});
+
+Deno.test('app attest: a malformed field is invalid without calling the verifier', async () => {
+  const { deps } = fakeDeps();
+  let called = false;
+  deps.verifyAttest = () => {
+    called = true;
+    return Promise.resolve('valid');
+  };
+  const body = await (await handleVerify(request({}, { appAttest: '{"key_id":5}' }), deps)).json();
+  assertEquals(called, false);
+  assert(body.reasons.includes('attest_invalid'));
+});
+
+Deno.test('app attest: ignored inside signals and without a live session', async () => {
+  const { deps } = fakeDeps({ trusted: false });
+  let calls = 0;
+  deps.verifyAttest = () => {
+    calls++;
+    return Promise.resolve('valid');
+  };
+  // Inside signals it is ignored (it could not sign a hash of itself).
+  const inSignals = await handleVerify(request({ app_attest: { key_id: 'k1', assertion: 'eA==' } }), deps);
+  assertEquals((await inSignals.json()).status, 'pending');
+  // Offline queue: no session, no nonce, so nothing to verify.
+  const offline = request({ session_id: null }, { appAttest: JSON.stringify({ key_id: 'k1', assertion: 'eA==' }) });
+  assertEquals((await (await handleVerify(offline, deps)).json()).status, 'pending');
+  assertEquals(calls, 0);
+});
+
+Deno.test('app attest: clientData matches the vectors the app is tested against', async () => {
+  const bytes = new Uint8Array(v.jpegHex.match(/../g)!.map((h) => parseInt(h, 16)));
+  const { deps } = fakeDeps();
+  const rpc = deps.rpc.bind(deps);
+  deps.rpc = <T>(fn: string, args: Record<string, unknown>) =>
+    fn === 'session_nonce' ? Promise.resolve(v.nonce as unknown as T) : rpc<T>(fn, args);
+  let clientData = '';
+  deps.verifyAttest = (input) => {
+    clientData = input.clientData;
+    return Promise.resolve('valid');
+  };
+  const form = new FormData();
+  form.set('photo', new File([bytes], 'c.jpg', { type: 'image/jpeg' }));
+  form.set('signals', v.rawSignals);
+  form.set('app_attest', JSON.stringify({ key_id: 'k1', assertion: 'eA==' }));
+  const req = new Request('http://x', { method: 'POST', body: form, headers: { authorization: 'Bearer t' } });
+  assertEquals((await handleVerify(req, deps)).status, 200);
+  assertEquals(clientData, v.clientData);
 });

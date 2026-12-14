@@ -9,6 +9,9 @@ import { LinkRow } from '@/components/ui/work-link-row';
 import { Spacing } from '@/constants/theme';
 import { useMapCenter } from '@/hooks/use-map-center';
 import { useNearbyWorks } from '@/hooks/use-nearby-works';
+import { useSession } from '@/lib/auth/session';
+import { queuedLine } from '@/lib/capture/copy';
+import { useQueuedCaptureCount } from '@/lib/capture/use-capture-queue';
 import { formatDistance } from '@/lib/geo/format';
 import { CAMERA_READY, openCamera, workHref } from '@/lib/navigation';
 import { useExhibitList } from '@/lib/data/exhibit-list';
@@ -26,6 +29,8 @@ export default function CaptureScreen() {
   const located = location.origin === 'device';
   const inRange = located ? worksInRange(works) : [];
   const nearest = works.slice(0, 3);
+  const session = useSession();
+  const waiting = useQueuedCaptureCount(session?.user.id);
 
   return (
     <Screen title="Capture" testID="capture-screen">
@@ -76,6 +81,11 @@ export default function CaptureScreen() {
             The camera arrives in the next build.
           </ThemedText>
         )}
+        {waiting > 0 ? (
+          <ThemedText type="caption" themeColor="textSecondary" testID="capture-waiting">
+            {queuedLine(waiting)}
+          </ThemedText>
+        ) : null}
       </View>
 
       <Section
@@ -91,5 +101,5 @@ export default function CaptureScreen() {
 const styles = StyleSheet.create({
   block: { marginTop: 28, gap: Spacing.three },
   rows: { gap: Spacing.three },
-  camera: { marginTop: Spacing.five },
+  camera: { marginTop: Spacing.five, gap: Spacing.two },
 });

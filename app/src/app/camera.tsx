@@ -11,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useProfile } from '@/lib/auth/profile';
+import { prepareAttestKey } from '@/lib/capture/attest-native';
 import { CaptureError, startCaptureSession } from '@/lib/capture/client';
 import { flashFired } from '@/lib/capture/exif';
 import { setPendingCapture } from '@/lib/capture/handoff';
@@ -35,7 +36,7 @@ export default function CameraScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fix = useRef<Location.LocationObject | null>(null);
-  const session = useRef<{ id: string; openedAt: number } | null>(null);
+  const session = useRef<{ id: string; nonce: string; openedAt: number } | null>(null);
   const accel = useRef<Vec[]>([]);
   const gyro = useRef<Vec[]>([]);
 
@@ -56,10 +57,12 @@ export default function CameraScreen() {
     let alive = true;
     // One-time camera session; offline captures go without one and can be pending at best.
     startCaptureSession()
-      .then((s) => alive && (session.current = { id: s.session_id, openedAt: Date.now() }))
+      .then((s) => alive && (session.current = { id: s.session_id, nonce: s.nonce, openedAt: Date.now() }))
       .catch((e) => {
         if (alive && e instanceof CaptureError && !e.offline) setError(e.message);
       });
+    // iOS App Attest: register this device's key ahead of the shutter (no-op elsewhere or once registered).
+    prepareAttestKey().catch(() => {});
     const subs: { remove(): void }[] = [];
     Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 1 }, (l) => {
       fix.current = l;
@@ -86,7 +89,7 @@ export default function CameraScreen() {
       // Sessions last 5 minutes; open a fresh one if this one is about to lapse.
       if (session.current && Date.now() - session.current.openedAt > 4 * 60_000) {
         session.current = await startCaptureSession()
-          .then((s) => ({ id: s.session_id, openedAt: Date.now() }))
+          .then((s) => ({ id: s.session_id, nonce: s.nonce, openedAt: Date.now() }))
           .catch(() => null);
       }
       const shutterAt = new Date().toISOString();
@@ -110,7 +113,7 @@ export default function CameraScreen() {
         motion: summarizeMotion(accel.current, gyro.current),
         flash_fired: flashFired(pic.exif),
       };
-      setPendingCapture({ uri: out.uri, signals });
+      setPendingCapture({ uri: out.uri, signals, nonce: session.current?.nonce ?? null });
       router.replace('/capture-result');
     } catch {
       setError("The photo didn't take. Try again.");

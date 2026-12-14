@@ -14,6 +14,7 @@ import { useColorScheme } from 'react-native';
 import { Colors } from '@/constants/theme';
 import { getAnalytics, POSTHOG_AUTOCAPTURE } from '@/lib/analytics';
 import { useScreenTracking } from '@/lib/analytics/use-screen-tracking';
+import { useCaptureQueueFlush } from '@/lib/capture/use-capture-queue';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -30,6 +31,8 @@ function Analytics({ children }: { children: ReactNode }) {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  // Offline captures go up on start, on foreground, and on sign-in.
+  useCaptureQueueFlush();
   const colors = Colors[colorScheme === 'dark' ? 'dark' : 'light'];
   const [fontsLoaded, fontError] = useFonts({
     EBGaramond_400Regular,
