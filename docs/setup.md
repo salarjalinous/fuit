@@ -72,3 +72,16 @@ GitHub repository secrets live at https://github.com/salarjalinous/fuit/settings
 Field testers: captures reach verified only with a valid App Attest assertion (a real iPhone on a build with step 7) or for accounts listed in the Edge Function secret `TRUSTED_TESTER_IDS` (comma-separated auth user ids), which covers simulators and Android. Everyone else lands in pending.
 
 Until the embedder is deployed, captures are recorded as pending with reason `embedder_unavailable`.
+
+## Google sign-in (iPhone and Android)
+
+The app signs in with Google through Supabase in the system browser sheet, so there is no Google SDK or app-specific client ID. You need one Google OAuth client of type Web application.
+
+1. Open https://console.cloud.google.com, signed in as hello@fuit.app, and create a project named `Fuit`.
+2. Go to **Google Auth Platform** > **Branding** and click **Get started**. App name `Fuit`, support email `hello@fuit.app`, audience **External**, contact email `hello@fuit.app`. Under **Authorized domains** add `supabase.co` (and `fuit.app` once the site is live).
+3. **Data access**: keep the default `openid`, `email` and `profile` scopes. They are non-sensitive, so no Google verification review is needed.
+4. **Clients** > **Create client** > **Web application**, name `Supabase`. Under **Authorized redirect URIs** add `https://xauvpnbccfoupzoizmll.supabase.co/auth/v1/callback`. Create it and copy the Client ID and Client secret.
+5. In Supabase: **Authentication** > **Sign In / Providers** > **Google**. Turn it on, paste the Client ID into **Client IDs** and the secret into **Client Secret**, and save. Paste the secret yourself, never in chat.
+6. **Audience**: while the app is in Testing, only test users you add (up to 100) can sign in, which is fine for TestFlight. Before launch, click **Publish app**; Google then asks for the privacy policy URL on fuit.app.
+
+`fuit://auth/callback` must be in Supabase **Authentication** > **URL Configuration** > **Redirect URLs** (already added).
