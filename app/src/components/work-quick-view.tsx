@@ -34,7 +34,13 @@ export function WorkQuickView({
           testID="quick-view">
           <View style={[styles.grabber, { backgroundColor: theme.drawing }]} />
           <ScrollView contentContainerStyle={styles.body} bounces={false}>
-            <ArtImage uri={work.imageUrl} alt={work.title} />
+            {work.imageUrl ? (
+              <ArtImage uri={work.imageUrl} alt={work.title} />
+            ) : (
+              <ThemedText type="caption" themeColor="textSecondary">
+                No open-access image of this work yet.
+              </ThemedText>
+            )}
             {creditLine(work) ? (
               <ThemedText type="caption" themeColor="textSecondary">
                 {creditLine(work)}

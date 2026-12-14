@@ -47,7 +47,8 @@ export default function ExhibitRoomScreen() {
           data={[null, ...exhibit.items]}
           keyExtractor={(item) => item?.captureId ?? 'title'}
           getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
-          onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
+          scrollEventThrottle={64}
+          onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / width))}
           renderItem={({ item }) =>
             item ? (
               <HungWork room={room} item={item} width={width} height={height} />

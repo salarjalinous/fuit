@@ -28,7 +28,7 @@ export function RoomWall({
   children: React.ReactNode;
 }) {
   return (
-    <View style={{ width, height, backgroundColor: room.wall }}>
+    <View style={{ width, height, backgroundColor: room.wall, overflow: 'hidden' }}>
       <View style={[styles.floor, { height: height * room.floorShare, backgroundColor: room.floor }]} />
       <View style={[styles.wallArea, { bottom: height * room.floorShare }]}>{children}</View>
     </View>
@@ -65,10 +65,10 @@ export function HungWork({
             style={[
               styles.light,
               {
-                top: h / 2 + frame - w * 0.85,
-                width: w * 1.7,
-                height: w * 1.7,
-                borderRadius: w,
+                top: h / 2 + frame - w * 0.66,
+                width: w * 1.32,
+                height: w * 1.32,
+                borderRadius: w * 0.66,
                 backgroundColor: room.light.color,
                 opacity: room.light.opacity,
               },
