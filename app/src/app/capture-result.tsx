@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { FieldNoteSheet } from '@/components/capture/field-note-sheet';
 import { ResultView, type ResultState } from '@/components/capture/result-view';
 import { getAnalytics } from '@/lib/analytics';
+import { useProfile } from '@/lib/auth/profile';
 import { CaptureError, submitCapture } from '@/lib/capture/client';
 import { DEMO_RESULTS } from '@/lib/capture/demo';
 import { type FieldNote, saveFieldNote } from '@/lib/capture/notes';
@@ -18,6 +19,7 @@ export default function CaptureResultScreen() {
   const [state, setState] = useState<ResultState>(demo ? { kind: 'done', result: demo } : { kind: 'verifying' });
   const [noteOpen, setNoteOpen] = useState(params.demo === 'note');
   const [saving, setSaving] = useState(false);
+  const { profile } = useProfile();
 
   const run = useCallback(async (): Promise<ResultState> => {
     if (!params.uri || !params.signals) return { kind: 'error', message: 'No photo to check.', offline: false };
@@ -80,7 +82,7 @@ export default function CaptureResultScreen() {
       <ResultView
         state={state}
         photoUri={params.uri ?? null}
-        username={demo ? 'salar' : null}
+        username={demo ? 'salar' : (profile?.username ?? null)}
         onDone={done}
         onRetry={retry}
         onNote={state.kind === 'done' && !noteOpen ? () => setNoteOpen(true) : undefined}

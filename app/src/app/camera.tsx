@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useProfile } from '@/lib/auth/profile';
 import { CaptureError, startCaptureSession } from '@/lib/capture/client';
 import { flashFired } from '@/lib/capture/exif';
 import { pushBounded, summarizeMotion } from '@/lib/capture/motion';
@@ -37,10 +38,18 @@ export default function CameraScreen() {
   const accel = useRef<Vec[]>([]);
   const gyro = useRef<Vec[]>([]);
 
+  const { profile } = useProfile();
   const granted = camPerm?.granted && locPerm?.granted;
+  const signedIn = !!profile?.username;
+
+  // Captures belong to an account: sign in, then pick the name for the stamp.
+  useEffect(() => {
+    if (profile === null) router.replace({ pathname: '/sign-in', params: { next: 'camera' } });
+    else if (profile && !profile.username) router.replace({ pathname: '/choose-username', params: { next: 'camera' } });
+  }, [profile]);
 
   useEffect(() => {
-    if (!granted) return;
+    if (!granted || !signedIn) return;
     let alive = true;
     // One-time camera session; offline captures go without one and can be pending at best.
     startCaptureSession()
@@ -60,7 +69,7 @@ export default function CameraScreen() {
       alive = false;
       subs.forEach((s) => s.remove());
     };
-  }, [granted]);
+  }, [granted, signedIn]);
 
   async function shoot() {
     if (!camera.current || busy) return;
@@ -99,7 +108,7 @@ export default function CameraScreen() {
     }
   }
 
-  if (!camPerm || !locPerm) return <View style={[styles.fill, { backgroundColor: theme.background }]} />;
+  if (!camPerm || !locPerm || !signedIn) return <View style={[styles.fill, { backgroundColor: theme.background }]} />;
 
   if (!granted) {
     const needCam = !camPerm.granted;
