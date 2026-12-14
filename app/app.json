@@ -14,7 +14,8 @@
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "entitlements": {
-        "com.apple.developer.devicecheck.appattest-environment": "production"
+        "com.apple.developer.devicecheck.appattest-environment": "production",
+        "com.apple.developer.declared-age-range": true
       }
     },
     "android": {
