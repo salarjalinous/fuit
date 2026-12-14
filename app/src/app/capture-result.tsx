@@ -6,6 +6,7 @@ import { FieldNoteSheet } from '@/components/capture/field-note-sheet';
 import { ResultView, type ResultState } from '@/components/capture/result-view';
 import { getAnalytics } from '@/lib/analytics';
 import { useProfile } from '@/lib/auth/profile';
+import { captureAttester } from '@/lib/capture/attest-native';
 import { CaptureError, submitCapture } from '@/lib/capture/client';
 import { DEMO_RESULTS } from '@/lib/capture/demo';
 import { takePendingCapture } from '@/lib/capture/handoff';
@@ -26,7 +27,7 @@ export default function CaptureResultScreen() {
   const run = useCallback(async (): Promise<ResultState> => {
     if (!pending) return { kind: 'error', message: 'No photo to check. Open the camera again.', offline: false };
     try {
-      const result = await submitCapture(pending.uri, pending.signals);
+      const result = await submitCapture(pending.uri, pending.signals, captureAttester(pending.uri, pending.nonce));
       getAnalytics()?.capture('capture_result', {
         status: result.status,
         score_bucket: Math.floor(result.score * 10) / 10,

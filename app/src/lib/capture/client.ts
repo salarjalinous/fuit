@@ -1,5 +1,6 @@
 import { getSupabase } from '@/lib/supabase';
 
+import type { AppAttestField, RegisterOutcome } from './attest';
 import type { CaptureSession, CaptureSignals, VerifyResponse } from './types';
 
 export class CaptureError extends Error {
@@ -38,12 +39,44 @@ export async function startCaptureSession(): Promise<CaptureSession> {
   return res.json();
 }
 
-/** Uploads the re-encoded JPEG and signals; the server scores and records the capture. */
-export async function submitCapture(photoUri: string, signals: CaptureSignals): Promise<VerifyResponse> {
+/** The signed-in user's id, or null. */
+export async function currentUserId(): Promise<string | null> {
+  const supabase = getSupabase();
+  return supabase ? ((await supabase.auth.getSession()).data.session?.user.id ?? null) : null;
+}
+
+/** Registers an attested App Attest key (register-attest). 'rejected' means start over with a new key. */
+export async function registerAttestKey(body: {
+  key_id: string;
+  attestation: string;
+  session_id: string;
+}): Promise<RegisterOutcome> {
+  const res = await post('register-attest', {
+    headers: { ...(await authHeaders()), 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (res.ok) return 'ok';
+  const error = ((await res.json().catch(() => null)) as { error?: string } | null)?.error;
+  return res.status === 400 || error === 'key_registered_to_another_account' ? 'rejected' : 'retry';
+}
+
+/**
+ * Uploads the re-encoded JPEG and signals; the server scores and records the capture.
+ * `attest` signs the exact signals string being sent (iOS App Attest); it may return null.
+ */
+export async function submitCapture(
+  photoUri: string,
+  signals: CaptureSignals,
+  attest?: (rawSignals: string) => Promise<AppAttestField | null>,
+): Promise<VerifyResponse> {
+  const rawSignals = JSON.stringify(signals);
+  const appAttest = attest ? await attest(rawSignals).catch(() => null) : null;
   const form = new FormData();
   // React Native's FormData accepts a { uri, name, type } file descriptor.
   form.append('photo', { uri: photoUri, name: 'capture.jpg', type: 'image/jpeg' } as unknown as Blob);
-  form.append('signals', JSON.stringify(signals));
+  form.append('signals', rawSignals);
+  // Its own field: the assertion covers a hash of `signals`, so it cannot sit inside it.
+  if (appAttest) form.append('app_attest', JSON.stringify(appAttest));
   const res = await post('verify-capture', { headers: await authHeaders(), body: form });
   if (!res.ok) throw new CaptureError(`Verification failed (${res.status}).`);
   return res.json();

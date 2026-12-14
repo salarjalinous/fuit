@@ -27,7 +27,15 @@ export interface Signals {
   motion?: { samples: number; accel_std: number; gyro_rms: number } | null;
   flash_fired?: boolean;
   image_sha256?: string;
-  app_attest?: { key_id: string; assertion: string } | null;
+}
+
+/**
+ * The App Attest assertion travels in its own multipart field, `app_attest`,
+ * because it signs a hash of the raw `signals` string and so cannot sit inside it.
+ */
+export interface AppAttestField {
+  key_id: string;
+  assertion: string;
 }
 
 export interface CandidateRow {
@@ -47,9 +55,9 @@ export interface Deps {
   embed(jpeg: Uint8Array<ArrayBuffer>): Promise<{ model: string; embedding: number[] } | null>;
   uploadPhoto(path: string, jpeg: Uint8Array<ArrayBuffer>): Promise<void>;
   removePhoto(path: string): Promise<void>;
-  /** Field testers allowed to reach verified before App Attest verification ships. */
+  /** Field testers allowed to reach verified without App Attest (simulators, Android). */
   isTrustedTester(userId: string): boolean;
-  /** 'unavailable' when the key is not registered or verification is not built yet (task C6). */
+  /** 'unavailable' when the key is not registered for this user; 'invalid' when present but failing. */
   verifyAttest(input: { userId: string; keyId: string; assertion: string; clientData: string }): Promise<AttestState>;
   workSummary(
     workId: string,
@@ -90,6 +98,22 @@ export function parseSignals(raw: unknown): Signals | string {
     return 'motion invalid';
   }
   return s;
+}
+
+/** Parses the `app_attest` form field: null when absent, 'malformed' when present but unusable. */
+export function parseAppAttest(raw: unknown): AppAttestField | 'malformed' | null {
+  if (raw == null || raw === '') return null;
+  if (typeof raw !== 'string' || raw.length > 4096) return 'malformed';
+  try {
+    const v = JSON.parse(raw);
+    if (
+      typeof v?.key_id === 'string' && typeof v?.assertion === 'string' && v.key_id.length > 0 &&
+      v.key_id.length <= 64 && v.assertion.length > 0 && v.assertion.length <= 2048
+    ) return { key_id: v.key_id, assertion: v.assertion };
+  } catch {
+    // fall through
+  }
+  return 'malformed';
 }
 
 export async function handleVerify(req: Request, deps: Deps): Promise<Response> {
@@ -150,13 +174,16 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
     }
   }
 
+  // App Attest needs the live session's nonce; offline captures stay unavailable (pending at best).
   let attest: AttestState = 'unavailable';
-  if (signals.app_attest && nonce) {
-    attest = await deps.verifyAttest({
+  const appAttest = parseAppAttest(form.get('app_attest'));
+  if (appAttest && nonce) {
+    attest = appAttest === 'malformed' ? 'invalid' : await deps.verifyAttest({
       userId: user.id,
-      keyId: signals.app_attest.key_id,
-      assertion: signals.app_attest.assertion,
+      keyId: appAttest.key_id,
+      assertion: appAttest.assertion,
       // The assertion covers the image and every signal, so a proxy cannot rewrite the fix.
+      // The app builds the same string in app/src/lib/capture/attest.ts (buildClientData).
       clientData: `${nonce}${imageSha}${signalsSha}`,
     });
   }

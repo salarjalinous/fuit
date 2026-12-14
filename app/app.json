@@ -12,7 +12,10 @@
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "app.fuit.mobile",
       "supportsTablet": false,
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.developer.devicecheck.appattest-environment": "production"
+      }
     },
     "android": {
       "adaptiveIcon": {

@@ -1,0 +1,10 @@
+{
+  "about": "Shared vectors: the app (app/src/lib/capture/attest.ts) and verify-capture must build identical App Attest clientData. Checked by deno and jest tests.",
+  "jpegHex": "ffd8ffe2000601020304ffe000074a46494600ffe1001a4578696600004750534c6174697475646534302e37373934fffe0009636f6d6d656e74ffdb0005010203ffda00040909112233ffd9aabb",
+  "strippedHex": "ffd8ffe000074a46494600ffdb0005010203ffda00040909112233ffd9",
+  "imageSha256": "c8ae52740c593081195993b8ec38629cc55395c8f025ad4d302cd89c28d3d677",
+  "nonce": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "rawSignals": "{\"session_id\":\"00000000-0000-4000-8000-000000000001\",\"work_id\":null,\"shutter_at\":\"2027-01-14T14:59:56.000Z\",\"fix\":{\"lat\":40.7794,\"lng\":-73.9632,\"accuracy_m\":12,\"at\":\"2027-01-14T14:59:55.000Z\",\"mocked\":false},\"motion\":{\"samples\":40,\"accel_std\":0.03,\"gyro_rms\":0.04},\"flash_fired\":false,\"note\":\"café\"}",
+  "signalsSha256": "1d87655f3f1699cb49b3e5e99e527602c7e0c720c1817ea644d5e72eb238df7f",
+  "clientData": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1c8ae52740c593081195993b8ec38629cc55395c8f025ad4d302cd89c28d3d6771d87655f3f1699cb49b3e5e99e527602c7e0c720c1817ea644d5e72eb238df7f"
+}

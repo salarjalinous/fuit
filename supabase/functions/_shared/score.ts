@@ -61,7 +61,7 @@ export interface ScoreInput {
   globalBest: { workId: string; similarity: number; inGeofence: boolean } | null;
   /** Shutter time falls inside the camera session (checked by the caller). */
   shutterInSession: boolean;
-  /** Allowlisted field tester (TRUSTED_TESTER_IDS) while App Attest is not yet verified. */
+  /** Allowlisted field tester (TRUSTED_TESTER_IDS): may reach verified without a valid App Attest assertion. */
   trustedTester: boolean;
 }
 

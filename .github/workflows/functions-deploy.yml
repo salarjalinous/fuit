@@ -3,7 +3,7 @@ name: Deploy Edge Functions
 # Manual run. Deploys supabase/functions with the Supabase CLI.
 # Needs repository secrets SUPABASE_ACCESS_TOKEN (a personal access token from
 # supabase.com/dashboard/account/tokens) and SUPABASE_PROJECT_REF. Function
-# secrets (EMBEDDER_URL, EMBEDDER_TOKEN) are set once in the Supabase dashboard.
+# secrets (EMBEDDER_URL, EMBEDDER_TOKEN, APPLE_TEAM_ID) are set once in the Supabase dashboard.
 on:
   workflow_dispatch:
 
@@ -35,7 +35,7 @@ jobs:
           done
       - name: Deploy
         run: |
-          for fn in capture-session verify-capture delete-account; do
+          for fn in capture-session verify-capture delete-account register-attest; do
             npx -y supabase@3.6.0 functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes \
               --import-map supabase/functions/deno.json
           done
