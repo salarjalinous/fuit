@@ -36,5 +36,6 @@ jobs:
       - name: Deploy
         run: |
           for fn in capture-session verify-capture delete-account; do
-            npx -y supabase@3.6.0 functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_REF" --use-api
+            npx -y supabase@3.6.0 functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes \
+              --import-map supabase/functions/deno.json
           done

@@ -53,5 +53,5 @@ jobs:
           URL=$(python -c 'import modal; print(modal.Function.from_name("fuit-embedder", "web").get_web_url())')
           echo "Embedder URL: $URL"
           curl -fsS --max-time 120 "$URL/healthz"
-          npx -y supabase@3.6.0 secrets set --project-ref "$SUPABASE_PROJECT_REF" \
+          npx -y supabase@3.6.0 secrets set --yes --project-ref "$SUPABASE_PROJECT_REF" \
             EMBEDDER_URL="$URL" EMBEDDER_TOKEN="$EMBEDDER_TOKEN" > /dev/null
