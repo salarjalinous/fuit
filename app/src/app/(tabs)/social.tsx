@@ -1,14 +1,16 @@
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Thumb } from '@/components/ui/art-image';
+import { TextButton } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { Section } from '@/components/ui/section';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useSession } from '@/lib/auth/session';
 import { workHref } from '@/lib/navigation';
 import { previewActivity } from '@/lib/preview/data';
 import { activityDay, activityLine, visibleActivity, type ActivityItem } from '@/lib/social/activity';
@@ -20,6 +22,7 @@ import { activityDay, activityLine, visibleActivity, type ActivityItem } from '@
  */
 export default function SocialScreen() {
   const now = useMemo(() => new Date(), []);
+  const session = useSession();
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const feed = useMemo(
     () => visibleActivity(previewActivity(now), now).filter((a) => !hidden.has(a.username)),
@@ -44,6 +47,24 @@ export default function SocialScreen() {
     }
   };
 
+  if (session === null) {
+    return (
+      <Screen title="Social" testID="social-screen">
+        <View style={styles.signedOut} testID="social-signed-out">
+          <ThemedText type="default">
+            Follow friends and see what they capture. Only people you approve see your captures, a day later, by venue
+            and day.
+          </ThemedText>
+          <TextButton
+            label="Sign in"
+            testID="social-sign-in"
+            onPress={() => router.push({ pathname: '/sign-in', params: { next: 'social' } })}
+          />
+        </View>
+      </Screen>
+    );
+  }
+
   return (
     <Screen title="Social" testID="social-screen">
       <ThemedText type="caption" themeColor="textSecondary" style={styles.rule}>
@@ -55,7 +76,7 @@ export default function SocialScreen() {
         <ActionRow label="Follow requests" detail="None" />
       </View>
 
-      <Section title="Friends" note="Sample until sign-in arrives" testID="social-feed">
+      <Section title="Friends" note="Sample data for now" testID="social-feed">
         {feed.length === 0 ? (
           <ThemedText type="default">Find friends by username to see what they capture.</ThemedText>
         ) : (
@@ -127,6 +148,7 @@ function FeedItem({ item, now, onMore }: { item: ActivityItem; now: Date; onMore
 
 const styles = StyleSheet.create({
   rule: { marginTop: Spacing.two },
+  signedOut: { marginTop: Spacing.four, gap: Spacing.two },
   actions: { marginTop: Spacing.four },
   actionRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   actionRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

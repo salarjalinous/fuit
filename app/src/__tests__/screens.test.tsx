@@ -19,6 +19,14 @@ jest.mock('expo-location', () => ({
 jest.mock('@/components/works-map', () => ({ hasMapboxToken: false, WorksMap: () => null }));
 jest.mock('@/lib/supabase', () => ({ getSupabase: () => null }));
 
+const auth: { session: unknown; profile: unknown } = { session: null, profile: null };
+jest.mock('@/lib/auth/session', () => ({ useSession: () => auth.session }));
+jest.mock('@/lib/auth/profile', () => ({ useProfile: () => ({ profile: auth.profile, reload: () => {} }) }));
+beforeEach(() => {
+  auth.session = { user: { id: 'u1' } };
+  auth.profile = { id: 'u1', username: 'salar', memberSince: '2026-12-13T20:00:00Z' };
+});
+
 const routes = {
   index: HomeScreen,
   explore: ExploreScreen,
@@ -91,4 +99,20 @@ it('work detail uses evidence wording and shows the license', async () => {
 it('work detail refuses works that are not public', async () => {
   await open('/work/does-not-exist');
   expect(screen.getByText(/not on public view/)).toBeTruthy();
+});
+
+it('Profile shows the signed-in username and member since', async () => {
+  await open('/profile');
+  expect(screen.getByTestId('profile-header')).toHaveTextContent(/salar/);
+  expect(screen.getByTestId('profile-header')).toHaveTextContent(/fuit hic since December 2026/);
+});
+
+it('signed out, Profile and Social offer sign-in and Social shows no feed', async () => {
+  auth.session = null;
+  auth.profile = null;
+  await open('/profile');
+  expect(screen.getByTestId('profile-sign-in')).toBeTruthy();
+  await open('/social');
+  expect(screen.getByTestId('social-sign-in')).toBeTruthy();
+  expect(screen.queryByTestId('social-feed')).toBeNull();
 });
