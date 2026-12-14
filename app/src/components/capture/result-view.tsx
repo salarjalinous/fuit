@@ -5,7 +5,7 @@ import { FuitHicStamp } from '@/components/capture/stamp';
 import { ThemedText } from '@/components/themed-text';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { QUEUED_COPY, rejectCopy, statusLine } from '@/lib/capture/copy';
+import { pointsLine, QUEUED_COPY, rejectCopy, statusLine } from '@/lib/capture/copy';
 import type { VerifyResponse } from '@/lib/capture/types';
 
 export type ResultState =
@@ -117,9 +117,9 @@ export function ResultView({ state, photoUri, username, onDone, onRetry, onNote 
         <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
           Kept for your record. Works like this earn no points; read its context on the work page.
         </ThemedText>
-      ) : r.points > 0 ? (
-        <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
-          +{r.points} points
+      ) : pointsLine(r) ? (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.centerText} testID="capture-points">
+          {pointsLine(r)}
         </ThemedText>
       ) : null}
       <View style={styles.actions}>

@@ -1,4 +1,4 @@
-import type { CaptureStatus } from './types';
+import type { CaptureStatus, VerifyResponse } from './types';
 
 /** User-facing words for a result. Short, plain, and never blames the user for our limits. */
 const REJECT_COPY: Record<string, { title: string; tip: string }> = {
@@ -40,6 +40,22 @@ export function rejectCopy(reasons: string[]): { title: string; tip: string } {
 export function statusLine(status: CaptureStatus, repeat: boolean): string {
   if (status === 'pending') return "We'll confirm this one soon.";
   if (status === 'verified' && repeat) return 'Captured again.';
+  return '';
+}
+
+/** Most captures that score at one place in one day (the visit, then four more). */
+export const SCORING_CAPTURES_PER_VISIT = 5;
+
+/**
+ * The points line under the stamp. Points come from the visit, not from each work: the first
+ * capture at a place today earns the visit, up to four more add a little, then none that day.
+ */
+export function pointsLine(r: Pick<VerifyResponse, 'status' | 'points' | 'place_scored' | 'sensitive'>): string {
+  if (r.status !== 'verified' || r.sensitive) return '';
+  const scored = r.place_scored ?? 0;
+  if (r.points > 0 && scored <= 1) return `+${r.points} points for today's visit`;
+  if (r.points > 0) return `+${r.points} points, ${scored} of ${SCORING_CAPTURES_PER_VISIT} here today`;
+  if (scored >= SCORING_CAPTURES_PER_VISIT) return "That's today's points here. Keep capturing for your exhibits.";
   return '';
 }
 

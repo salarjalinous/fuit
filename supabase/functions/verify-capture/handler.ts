@@ -306,7 +306,15 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
   const photoPath = keepPhoto ? `${user.id}/${crypto.randomUUID()}.jpg` : null;
   if (photoPath) await deps.uploadPhoto(photoPath, jpeg);
 
-  type Recorded = { capture_id: string; captured_on: string; points: number; repeat: boolean; status: string };
+  type Recorded = {
+    capture_id: string;
+    captured_on: string;
+    points: number;
+    repeat: boolean;
+    status: string;
+    /** Captures that have scored at this place today, this one included (at most 5). */
+    place_scored: number;
+  };
   let rec: Recorded;
   try {
     [rec] = await deps.rpc<Recorded[]>('record_capture', {
@@ -373,6 +381,7 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
       : null,
     captured_on: rec.captured_on,
     points: rec.points,
+    place_scored: rec.place_scored ?? 0,
     repeat: rec.repeat,
     sensitive: work ? work.sensitivity !== 'none' : false,
   });

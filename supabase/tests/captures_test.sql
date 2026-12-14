@@ -131,10 +131,10 @@ declare r record;
 begin
   for r in select * from results loop
     assert r.points = case r.label
-      when 'first A' then 50        -- 10 x 3 (rare) + 20 new venue
-      when 'bull' then 30           -- outdoor, no venue bonus
-      when 'user2 A' then 50        -- one prior capturer, still rare; own first venue
-      else 0
+      when 'first A' then 20        -- the visit to the Met today
+      when 'bull' then 20           -- an outdoor work is its own place
+      when 'user2 A' then 20        -- another person's own visit
+      else 0                        -- repeat today, flash, pending, sensitive, no-photo venue, rejected
     end, format('%s earned %s points', r.label, r.points);
   end loop;
   assert (select repeat from results where label = 'repeat A'), 'repeat not detected';

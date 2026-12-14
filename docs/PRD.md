@@ -97,7 +97,7 @@ After testing the first build, Salar asked for a Home tab that opens on a daily 
 
 **Screens at launch**: onboarding (3 cards + permission primers), sign in, Home, Explore (map, list, venue page, On now if go), work detail, works in range, camera, capture result, field note, Theatrum (list, editor, view), profile (capture map, Your eye, collections), settings (privacy, analytics opt-out, delete account).
 
-**Engineering vs art tension, flagged:** the "Pokemon Go" framing pulls toward volume (capture everything, fast). The museum side pulls toward slow looking and context. Resolution: points reward *first* capture of a work and *variety* (new venues, new periods), not repeated shooting, and the work detail screen shows context before and after capture. The capture result screen invites a second look ("Look closer: ...") with one sourced fact.
+**Engineering vs art tension, flagged:** the "Pokemon Go" framing pulls toward volume (capture everything, fast). The museum side pulls toward slow looking and context. Resolution: points reward the *visit* (one place, one day, at most five scoring captures), not shooting every piece, and the work detail screen shows context before and after capture. The capture result screen invites a second look ("Look closer: ...") with one sourced fact.
 
 ## 6. How it works
 
@@ -144,7 +144,7 @@ Edge cases:
 | Image matches a work outside the geofence | Rejected as "not here"; logged as a provenance challenge only if repeated by independent users |
 | Image matches nothing | "We couldn't recognize this yet." Offered: report a missing work (goes to review queue, no points) |
 | No network | Capture is queued with its signals and timestamp, verified on reconnect; stale queue (over 24 h) is rejected |
-| Repeat capture of the same work | Allowed, recorded, no extra points |
+| Repeat capture of the same work | Allowed, recorded; no points the same day, and a later day's visit scores as a visit |
 
 ### 6.3 The Line (verification engine)
 
@@ -178,11 +178,11 @@ From Apelles' motto "not a day without a line."
 
 | Mechanic | Rule (initial) |
 | --- | --- |
-| Points | First verified capture of a work: base 10, multiplied by rarity (common 1x, uncommon 2x, rare 3x by how few users have captured it) |
-| Variety bonus | +20 for first capture at a new venue; +10 for a new period or kind in a week |
+| Points | **For the visit, not each work (decided 2026-12-14).** A place is a venue, or the work itself for an outdoor work. The first verified capture at a place on a day earns 20; the next four earn 5 each; then that place earns nothing more that day (at most 40). Captures past the limit still save and can go into exhibits. A return visit on another day scores again. Rarity counts toward collections, not points |
+| Variety bonus | Later: +10 for a new period or kind in a week |
 | Streak | Counts consecutive weeks with at least one verified capture, plus a daily bonus inside the week **(decided 2026-12-13: weekly)** |
 | Collections | Curated sets ("Met European Paintings highlights", "Central Park monuments"), venue completion, NYC borough completion |
-| Zero points | Sensitive or `needs_review` works, flash, no-photo venues, restricted areas, pending captures until confirmed, repeats |
+| Zero points | Sensitive or `needs_review` works, flash, no-photo venues, restricted areas, pending captures until confirmed, the same work again on the same day, captures past five at a place in a day |
 
 Points live in an append-only ledger so totals can be recomputed when rules change or a capture is revoked.
 
