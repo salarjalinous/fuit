@@ -2,6 +2,18 @@
 
 Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
 
+## 2026-12-13 Capture schema and The Line run server side, in Postgres plus one Edge Function
+- **Decision:** Captures, precise location, points ledger, provenance events, review queue, field notes, camera sessions, App Attest keys, and reference embeddings (pgvector, 512 dims, HNSW) as specified in `docs/specs/capture.md`. Every write goes through `record_capture`, callable only by the service role from the `verify-capture` Edge Function. Precise location sits in `capture_location` with no client grants and is purged daily 30 days after capture (pg_cron). Candidate and global matching filter to on-view and outdoor works at venues that have not opted out. Camera sessions (one-time nonce, 5 minutes) prove an in-app capture; offline captures cannot be better than pending.
+- **Alternatives:** Client-side matching (untrustworthy); a separate vector database (another vendor); scoring inside SQL (harder to test and tune).
+- **Why:** Matches the approved data model and retention decision, keeps every art-side and location rule in the database where tests can hold it, and keeps scoring in one pure, unit-tested TypeScript module.
+- **Reversibility:** Medium. Tables are additive; thresholds and weights are constants.
+
+## 2026-12-13 Embedding model runs on CPU, host pending founder choice
+- **Decision (proposed):** Open CLIP ViT-B/32 (`laion2b_s34b_b79k`) behind a small `POST /embed` HTTP service, on CPU. Catalog embeddings are computed in GitHub Actions. Recommended host: Modal, scaling to zero during testing. Asked Salar 2026-12-13.
+- **Alternatives:** GPU endpoint (the original plan); Google Cloud Run CPU; Supabase Edge Function running ONNX (memory and CPU limits too tight).
+- **Why:** One photo embeds in well under a second on CPU, so a GPU adds cost without speed that matters at launch volume. The interface keeps the host and model swappable; the model name is stored with every embedding.
+- **Reversibility:** Easy. Swap the URL; changing the model means re-embedding about 2,000 images.
+
 ## 2026-12-13 Brand fonts bundled with `@expo-google-fonts`
 - **Decision:** EB Garamond (400, 400 italic, 500) and Hanken Grotesk (400, 500, 600) load from `@expo-google-fonts/*` subpath imports in `app/_layout.tsx`, before the splash screen hides. A font load error falls back to system fonts instead of blocking launch.
 - **Alternatives:** Download fonts at runtime; copy TTFs into `assets/fonts`; iOS system serif.
@@ -126,6 +138,12 @@ Format: decision, alternatives, why, reversibility. Newest first. "Proposed" ent
 - **Alternatives:** Social in v1.1 (recommended by the team); public activity at launch.
 - **Why:** Salar wants the social loop at launch. Friends only plus the delay keeps the location-exposure and App Store 1.2 risk small enough to build before Jan 5.
 - **Reversibility:** Easy to hide (flag); data model additions are hard to remove once users have follows.
+
+## 2026-12-13 Embedder: one CPU image for any host, catalog embedded in Actions
+- **Decision:** `services/embedder` is a FastAPI + open_clip (ViT-B-32, `laion2b_s34b_b79k`) service in a plain python:3.12-slim Docker image with CPU torch and weights baked in. `modal_app.py` deploys the same image on Modal (2 CPU, 4 GiB, scale to zero); any container host can run it unchanged. The model id is one constant shared by the service and the catalog job. The catalog is embedded by a manual Actions workflow that upserts `work_embeddings` with the service role and skips pairs already embedded for the model.
+- **Alternatives:** Modal-only image definition; GPU inference; embedding the catalog through the HTTP service; a pgvector-side embedding extension.
+- **Why:** The host is still a founder decision, so the image must not lock us in. ViT-B-32 on 2 CPUs is fast enough for one capture at a time. Embedding the catalog locally in the job avoids paying the service for batch work and keeps the service role key in Actions only.
+- **Reversibility:** Easy. Swapping the host is a deploy change; swapping the model means changing `MODEL_ID` and re-running the workflow.
 
 ## 2026-12-13 Five-tab app shell: root stack, tab group, PostHog kill switch for Social
 - **Decision:** `app/src/app/_layout.tsx` is a root `Stack` (fonts, analytics, theme) holding the `(tabs)` group, pushed screens such as `work/[id]`, and the capture flow's full-screen modals (`camera`, `capture-result`, owned by the capture thread). Tabs live in `app/src/app/(tabs)/` with SF Symbol icons. The Social tab hides when the PostHog flag `hide-social-tab` is on, read through the existing analytics client, so no update is needed. Screens that need an account use `app/src/lib/preview/data.ts` and say "Sample until sign-in arrives" until auth and captures land.

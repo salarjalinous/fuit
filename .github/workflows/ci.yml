@@ -51,19 +51,48 @@ jobs:
   db:
     name: Database (migrations + RLS tests)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgis/postgis:16-3.4
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@v7
+      # PostGIS image plus pgvector (Supabase ships both). Installed at build
+      # time so the server starts with matching libraries.
+      - name: Start Postgres with PostGIS and pgvector
+        run: |
+          printf 'FROM postgis/postgis:16-3.6\nRUN apt-get update -qq && apt-get install -y -qq postgresql-16-pgvector && rm -rf /var/lib/apt/lists/*\n' \
+            | docker build -q -t fuit-pg -
+          docker run -d --name pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 fuit-pg
+          for i in $(seq 1 30); do docker exec pg pg_isready -U postgres -h localhost && break; sleep 2; done
       - run: scripts/test-db.sh
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+
+  embedder:
+    name: Embedder (pytest, fake model)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/embedder
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: services/embedder/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  functions:
+    name: Edge Functions (deno lint, check, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/functions
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno fmt --check
+      - run: deno lint
+      - run: deno check verify-capture/index.ts capture-session/index.ts
+      - run: deno test
