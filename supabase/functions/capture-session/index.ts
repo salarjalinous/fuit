@@ -7,6 +7,9 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
   auth: { persistSession: false },
 });
 
+const embedderUrl = Deno.env.get('EMBEDDER_URL')?.replace(/\/$/, '');
+type Runtime = { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } };
+
 Deno.serve((req) =>
   handleSession(req, {
     async userFromRequest(r) {
@@ -19,6 +22,15 @@ Deno.serve((req) =>
       const { data, error } = await admin.rpc('start_capture_session', { p_user_id: userId });
       if (error) throw new Error(error.message);
       return data[0];
+    },
+    warmEmbedder() {
+      if (!embedderUrl) return;
+      // The embedder scales to zero after 5 idle minutes and takes longer than a shutter press to
+      // load the model. A health check now starts it while the user frames the work; nobody waits.
+      const wake = fetch(`${embedderUrl}/healthz`, { signal: AbortSignal.timeout(60_000) })
+        .then((r) => r.body?.cancel())
+        .catch(() => {});
+      (globalThis as Runtime).EdgeRuntime?.waitUntil(wake);
     },
   })
 );

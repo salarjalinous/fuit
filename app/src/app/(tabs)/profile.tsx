@@ -14,6 +14,7 @@ import { useProfile } from '@/lib/auth/profile';
 import { memberSinceLabel } from '@/lib/dates';
 import { totalPoints, useLogbook, venueCounts } from '@/lib/data/logbook';
 import { useExhibitList } from '@/lib/data/exhibit-list';
+import { useUnverifiedCaptures } from '@/lib/data/unverified';
 import { streakWeeks } from '@/lib/streak/weekly';
 import { yourEye } from '@/lib/taste/your-eye';
 
@@ -34,6 +35,7 @@ export default function ProfileScreen() {
   const eye = yourEye(logbook.taste);
   const venues = venueCounts(captures);
   const exhibitList = useExhibitList();
+  const unverified = useUnverifiedCaptures(now);
   const { profile } = useProfile();
   const signedIn = !!profile;
 
@@ -83,7 +85,9 @@ export default function ProfileScreen() {
       ) : null}
       {logbook.mode === 'mine' && !captures.length ? (
         <ThemedText type="default" style={styles.stats} testID="profile-empty">
-          Nothing captured yet. Your first capture starts the logbook, the streak and the map of where you have been.
+          {unverified.length
+            ? 'No verified captures yet. Your first one starts the streak and the map of where you have been.'
+            : 'Nothing captured yet. Your first capture starts the logbook, the streak and the map of where you have been.'}
         </ThemedText>
       ) : null}
 
@@ -153,6 +157,29 @@ export default function ProfileScreen() {
         </Section>
       ) : null}
 
+      {unverified.length ? (
+        <Section
+          title="Not verified"
+          note="No points until a capture is verified, and they stay out of your streak. Only you see these."
+          testID="profile-unverified">
+          <View style={styles.rows}>
+            {unverified.map((c) => (
+              <View key={c.id} style={styles.row} testID={`unverified-${c.kind}`}>
+                <Thumb uri={c.imageUri} size={56} alt={c.title} />
+                <View style={styles.rowText}>
+                  <ThemedText type="default" numberOfLines={1}>
+                    {c.title}
+                  </ThemedText>
+                  <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
+                    {c.detail}
+                  </ThemedText>
+                </View>
+              </View>
+            ))}
+          </View>
+        </Section>
+      ) : null}
+
       <View style={styles.artist}>
         <View style={{ flex: 1 }}>
           <ThemedText type="default">Artist mode</ThemedText>
@@ -180,5 +207,8 @@ const styles = StyleSheet.create({
   exhibit: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 3 },
   cell: { width: '32.6%' },
+  rows: { gap: Spacing.three },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  rowText: { flex: 1 },
   artist: { marginTop: 52, flexDirection: 'row', alignItems: 'center' },
 });

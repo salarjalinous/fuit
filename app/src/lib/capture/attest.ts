@@ -82,7 +82,9 @@ export type AttestDeps = {
 };
 
 const HOUR = 3600_000;
-const storeKey = (userId: string) => `fuit.attest.${userId}`;
+// v2: builds before the register-attest fix kept a key id that Apple had already attested and the
+// server never stored, then waited an hour to retry it. A new name starts every device clean.
+const storeKey = (userId: string) => `fuit.attest.v2.${userId}`;
 const inflight = new Map<string, Promise<string | null>>();
 
 async function read(deps: AttestDeps, userId: string): Promise<Stored> {
@@ -127,18 +129,18 @@ async function register(userId: string, deps: AttestDeps): Promise<string | null
     await write(deps, userId, { keyId: null, registered: false, retryAfter: deps.now() + HOUR });
     return null;
   }
+  // Apple attests a key once, so a key whose registration did not land is spent: the next try needs a new one.
+  await write(deps, userId, { keyId: null, registered: false });
   const outcome = await deps.register({ key_id: keyId, attestation, session_id: session.session_id });
   if (outcome === 'ok') {
     await write(deps, userId, { keyId, registered: true });
     return keyId;
   }
-  await write(
-    deps,
-    userId,
-    outcome === 'rejected'
-      ? { keyId: null, registered: false, retryAfter: deps.now() + 24 * HOUR }
-      : { keyId, registered: false, retryAfter: deps.now() + HOUR },
-  );
+  await write(deps, userId, {
+    keyId: null,
+    registered: false,
+    retryAfter: deps.now() + (outcome === 'rejected' ? 24 : 1) * HOUR,
+  });
   return null;
 }
 
