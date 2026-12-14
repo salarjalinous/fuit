@@ -9,9 +9,10 @@
  * from CI runners well below that, so we go one request at a time with a pause,
  * back off on 403/429, and stop after a run of consecutive failures.
  */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
+import { metIdsFirst, type BriefEntry } from '../briefs.ts';
 import { csvCell } from '../csv.ts';
 import { mapMetObject, type MetObject } from './map.ts';
 import { isRetryable, retryDelayMs, searchPageUrls, SEARCH_PAGE_SIZE } from './search.ts';
@@ -53,6 +54,11 @@ async function main() {
     if ((page.objectIDs ?? []).length < SEARCH_PAGE_SIZE) break;
   }
   console.log(`search returned ${ids.length} of ${first.total} on-view object ids`);
+  // Works paired with daily briefs go first so the capped run always includes them.
+  const { briefs } = JSON.parse(await readFile(new URL('../../briefs/nyc.json', import.meta.url), 'utf8')) as {
+    briefs: BriefEntry[];
+  };
+  ids.splice(0, ids.length, ...metIdsFirst(ids, briefs));
 
   const works: SeedWork[] = [];
   const skipped = new Map<string, number>();

@@ -9,14 +9,13 @@ import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { Section } from '@/components/ui/section';
 import { Spacing } from '@/constants/theme';
-import { workHref } from '@/lib/navigation';
+import { exhibitHref, workHref } from '@/lib/navigation';
 import { useProfile } from '@/lib/auth/profile';
 import { memberSinceLabel } from '@/lib/dates';
-import { PREVIEW_EXHIBITS, PREVIEW_TASTE, previewCaptures } from '@/lib/preview/data';
+import { totalPoints, useLogbook, venueCounts } from '@/lib/data/logbook';
+import { useExhibitList } from '@/lib/data/exhibit-list';
 import { streakWeeks } from '@/lib/streak/weekly';
 import { yourEye } from '@/lib/taste/your-eye';
-import { capturesByVenue } from '@/lib/works/venues';
-
 
 /**
  * Profile (spec section 8): header, Your eye, where you have been (by venue,
@@ -24,11 +23,17 @@ import { capturesByVenue } from '@/lib/works/venues';
  */
 export default function ProfileScreen() {
   const now = useMemo(() => new Date(), []);
-  const captures = useMemo(() => previewCaptures(now), [now]);
-  const weeks = streakWeeks(captures.map((c) => c.capturedAt), now);
-  const points = captures.reduce((n, c) => n + c.points, 0);
-  const eye = yourEye(PREVIEW_TASTE);
-  const venues = capturesByVenue(captures.map((c) => c.work));
+  const logbook = useLogbook(now);
+  const sample = logbook.mode === 'sample';
+  const captures = logbook.captures;
+  const weeks = streakWeeks(
+    captures.map((c) => c.capturedAt),
+    now,
+  );
+  const points = totalPoints(captures);
+  const eye = yourEye(logbook.taste);
+  const venues = venueCounts(captures);
+  const exhibitList = useExhibitList();
   const { profile } = useProfile();
   const signedIn = !!profile;
 
@@ -71,9 +76,16 @@ export default function ProfileScreen() {
       <ThemedText type="caption" themeColor="textSecondary" style={styles.stats}>
         {weeks}-week streak · {captures.length} captures · {points.toLocaleString('en-US')} points
       </ThemedText>
-      <ThemedText type="caption" themeColor="textSecondary">
-        Stats and the sections below are samples until your captures sync
-      </ThemedText>
+      {sample ? (
+        <ThemedText type="caption" themeColor="textSecondary">
+          Sample logbook. Sign in and your own captures replace it.
+        </ThemedText>
+      ) : null}
+      {logbook.mode === 'mine' && !captures.length ? (
+        <ThemedText type="default" style={styles.stats} testID="profile-empty">
+          Nothing captured yet. Your first capture starts the logbook, the streak and the map of where you have been.
+        </ThemedText>
+      ) : null}
 
       {eye ? (
         <Section title="Your eye" testID="your-eye">
@@ -86,49 +98,60 @@ export default function ProfileScreen() {
         </Section>
       ) : null}
 
-      <Section title="Where you have been" testID="profile-venues">
-        <View style={styles.venues}>
-          {venues.map((v) => (
-            <View key={v.venueName} style={styles.venue}>
-              <ThemedText type="default">{v.venueName}</ThemedText>
-              <ThemedText type="caption" themeColor="textSecondary">
-                {v.count}
-              </ThemedText>
-            </View>
-          ))}
-        </View>
-        <ThemedText type="caption" themeColor="textSecondary" style={{ marginTop: Spacing.two }}>
-          Shown by venue, never your exact spot. Only you see this. The map view comes with the next build.
-        </ThemedText>
-      </Section>
+      {venues.length ? (
+        <Section title="Where you have been" testID="profile-venues">
+          <View style={styles.venues}>
+            {venues.map((v) => (
+              <View key={v.venueName} style={styles.venue}>
+                <ThemedText type="default">{v.venueName}</ThemedText>
+                <ThemedText type="caption" themeColor="textSecondary">
+                  {v.count}
+                </ThemedText>
+              </View>
+            ))}
+          </View>
+          <ThemedText type="caption" themeColor="textSecondary" style={{ marginTop: Spacing.two }}>
+            Shown by venue, never your exact spot. Only you see this. The map view comes with the next build.
+          </ThemedText>
+        </Section>
+      ) : null}
 
-      <Section title="Exhibits" testID="profile-exhibits">
-        <View style={styles.exhibits}>
-          {PREVIEW_EXHIBITS.map((e) => (
-            <View key={e.id} style={styles.exhibit}>
-              <Thumb uri={e.cover.imageUrl} size="100%" />
-              <ThemedText type="default" style={{ marginTop: Spacing.two }}>
-                {e.title}
-              </ThemedText>
-              <ThemedText type="caption" themeColor="textSecondary">
-                {e.count} works
-              </ThemedText>
-            </View>
-          ))}
-        </View>
-      </Section>
-
-      <Section title="Captures" testID="profile-captures">
-        <View style={styles.grid}>
-          {captures.map((c) => (
-            <Link key={c.work.id} href={workHref(c.work.id)} asChild>
-              <Pressable style={styles.cell} accessibilityRole="link" accessibilityLabel={c.work.title}>
-                <Thumb uri={c.work.imageUrl} size="100%" />
+      {exhibitList.exhibits.length ? (
+        <Section title="Exhibits" seeAll={sample ? undefined : '/capture'} testID="profile-exhibits">
+          <View style={styles.exhibits}>
+            {exhibitList.exhibits.slice(0, 2).map((e) => (
+              <Pressable
+                key={e.id}
+                disabled={sample}
+                accessibilityRole={sample ? undefined : 'link'}
+                onPress={() => router.push(exhibitHref(e.id))}
+                style={styles.exhibit}>
+                <Thumb uri={e.coverUrl} size="100%" />
+                <ThemedText type="default" style={{ marginTop: Spacing.two }}>
+                  {e.title}
+                </ThemedText>
+                <ThemedText type="caption" themeColor="textSecondary">
+                  {e.count === 1 ? '1 work' : `${e.count} works`}
+                </ThemedText>
               </Pressable>
-            </Link>
-          ))}
-        </View>
-      </Section>
+            ))}
+          </View>
+        </Section>
+      ) : null}
+
+      {captures.length ? (
+        <Section title="Captures" testID="profile-captures">
+          <View style={styles.grid}>
+            {captures.map((c) => (
+              <Link key={c.id} href={workHref(c.work.id)} asChild>
+                <Pressable style={styles.cell} accessibilityRole="link" accessibilityLabel={c.work.title}>
+                  <Thumb uri={c.work.imageUrl} size="100%" />
+                </Pressable>
+              </Link>
+            ))}
+          </View>
+        </Section>
+      ) : null}
 
       <View style={styles.artist}>
         <View style={{ flex: 1 }}>
@@ -148,7 +171,11 @@ const styles = StyleSheet.create({
   stats: { marginTop: Spacing.two },
   eye: { lineHeight: 30 },
   venues: { gap: Spacing.two },
-  venue: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  venue: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
   exhibits: { flexDirection: 'row', gap: 12 },
   exhibit: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 3 },

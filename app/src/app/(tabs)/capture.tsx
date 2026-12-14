@@ -1,9 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
+import { ExhibitRows } from '@/components/exhibits/exhibit-rows';
 import { ThemedText } from '@/components/themed-text';
-import { Thumb } from '@/components/ui/art-image';
 import { PrimaryButton, TextButton } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { Section } from '@/components/ui/section';
 import { LinkRow } from '@/components/ui/work-link-row';
@@ -12,7 +11,7 @@ import { useMapCenter } from '@/hooks/use-map-center';
 import { useNearbyWorks } from '@/hooks/use-nearby-works';
 import { formatDistance } from '@/lib/geo/format';
 import { CAMERA_READY, openCamera, workHref } from '@/lib/navigation';
-import { PREVIEW_EXHIBITS } from '@/lib/preview/data';
+import { useExhibitList } from '@/lib/data/exhibit-list';
 import { worksInRange } from '@/lib/works/in-range';
 
 /**
@@ -22,6 +21,7 @@ import { worksInRange } from '@/lib/works/in-range';
  */
 export default function CaptureScreen() {
   const location = useMapCenter({ ask: false });
+  const exhibits = useExhibitList();
   const { works } = useNearbyWorks(location.center);
   const located = location.origin === 'device';
   const inRange = located ? worksInRange(works) : [];
@@ -78,31 +78,11 @@ export default function CaptureScreen() {
         )}
       </View>
 
-      <Section title="Your exhibits" note="Sample data for now" testID="capture-exhibits">
-        <View style={styles.rows}>
-          {PREVIEW_EXHIBITS.map((e) => (
-            <View key={e.id} style={styles.exhibit}>
-              <Thumb uri={e.cover.imageUrl} size={56} />
-              <View style={{ flex: 1 }}>
-                <ThemedText type="default">{e.title}</ThemedText>
-                <ThemedText type="caption" themeColor="textSecondary">
-                  {e.count} works
-                </ThemedText>
-              </View>
-            </View>
-          ))}
-          <View style={styles.exhibit}>
-              <View style={styles.plus}>
-                <Icon name="plus" size={20} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <ThemedText type="default">New exhibit</ThemedText>
-                <ThemedText type="caption" themeColor="textSecondary">
-                  Curate works you have captured. The Theatrum editor is next.
-                </ThemedText>
-              </View>
-          </View>
-        </View>
+      <Section
+        title="Your exhibits"
+        note={exhibits.mode === 'sample' ? 'Sample data for now' : undefined}
+        testID="capture-exhibits">
+        <ExhibitRows exhibits={exhibits.exhibits} sample={exhibits.mode === 'sample'} />
       </Section>
     </Screen>
   );
@@ -112,6 +92,4 @@ const styles = StyleSheet.create({
   block: { marginTop: 28, gap: Spacing.three },
   rows: { gap: Spacing.three },
   camera: { marginTop: Spacing.five },
-  exhibit: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 },
-  plus: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
 });

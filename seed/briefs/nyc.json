@@ -1,0 +1,161 @@
+{
+  "_comment": "Daily briefs for NYC. Every entry starts as draft. chief-curator checks the text against the cited source, then sets status to approved. Only approved briefs reach the app (RLS).",
+  "briefs": [
+    {
+      "publishOn": "2027-01-14",
+      "kind": "quote",
+      "body": "The cypresses are always on my mind. They are beautiful in line and proportion, like an Egyptian obelisk.",
+      "attribution": "Van Gogh, letter to his brother Theo, June 1889, the month he painted this",
+      "sourceCitation": "Letter 783, Saint-Rémy, 25 June 1889, Van Gogh Museum and Huygens ING. English is our translation of the French.",
+      "sourceUrl": "https://vangoghletters.org/vg/letters/let783/letter.html",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "437980"
+      },
+      "status": "draft"
+    },
+    {
+      "publishOn": "2027-01-15",
+      "kind": "fact",
+      "body": "Bruegel painted The Harvesters in 1565 as one of six panels on the times of the year for Niclaes Jongelinck, an Antwerp merchant. Five survive. This is the only one outside Europe.",
+      "attribution": "The Met",
+      "sourceCitation": "The Met, catalogue entry for The Harvesters (19.164)",
+      "sourceUrl": "https://www.metmuseum.org/art/collection/search/435809",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "435809"
+      },
+      "status": "draft"
+    },
+    {
+      "publishOn": "2027-01-16",
+      "kind": "fact",
+      "body": "Leutze painted Washington Crossing the Delaware in Düsseldorf. His first version, damaged by a fire in his studio, went to the Kunsthalle Bremen and was destroyed in a bombing raid in 1942. This is the second.",
+      "attribution": "The Met",
+      "sourceCitation": "The Met, catalogue entry for Washington Crossing the Delaware (97.34)",
+      "sourceUrl": "https://www.metmuseum.org/art/collection/search/11417",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "11417"
+      },
+      "status": "draft"
+    },
+    {
+      "publishOn": "2027-01-17",
+      "kind": "fact",
+      "body": "This kouros is one of the earliest marble statues of a human figure carved in Attica. The stance, left foot forward and arms at the sides, follows Egyptian sculpture.",
+      "attribution": "The Met",
+      "sourceCitation": "The Met, catalogue entry for Marble statue of a kouros (32.11.1)",
+      "sourceUrl": "https://www.metmuseum.org/art/collection/search/253370",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "253370"
+      },
+      "status": "draft"
+    },
+    {
+      "publishOn": "2027-01-18",
+      "kind": "fact",
+      "body": "The Temple of Dendur was built under the Roman emperor Augustus, who appears in its reliefs as a pharaoh making offerings to Egyptian gods. Egypt gave it to the United States in 1965 for helping save Nubian monuments from the Aswan High Dam.",
+      "attribution": "The Met",
+      "sourceCitation": "The Met, catalogue entry for The Temple of Dendur (68.154)",
+      "sourceUrl": "https://www.metmuseum.org/art/collection/search/547802",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "547802"
+      },
+      "status": "draft"
+    },
+    {
+      "publishOn": "2027-01-19",
+      "kind": "quote",
+      "body": "I suppose it is the best thing I have done.",
+      "attribution": "John Singer Sargent, selling Madame X to The Met in 1916, three decades after it scandalized the Paris Salon",
+      "sourceCitation": "Sargent to Edward Robinson, director of The Met, 1916, as quoted in the catalogue entry",
+      "sourceUrl": "https://www.metmuseum.org/art/collection/search/12127",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "12127"
+      },
+      "status": "draft"
+    },
+    {
+      "publishOn": "2027-01-20",
+      "kind": "fact",
+      "body": "When The Met bought Aristotle with a Bust of Homer at auction in 1961, its price of $2.3 million was the highest ever paid for a painting.",
+      "attribution": "The Met",
+      "sourceCitation": "The Met, catalogue entry for Aristotle with a Bust of Homer (61.198)",
+      "sourceUrl": "https://www.metmuseum.org/art/collection/search/437394",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "437394"
+      },
+      "status": "draft"
+    },
+    {
+      "publishOn": "2027-01-21",
+      "kind": "fact",
+      "body": "Henry G. Marquand bought Young Woman with a Water Pitcher in 1887, the first painting by Vermeer to come to America. He gave it to The Met two years later.",
+      "attribution": "The Met",
+      "sourceCitation": "The Met, catalogue entry for Young Woman with a Water Pitcher (89.15.21)",
+      "sourceUrl": "https://www.metmuseum.org/art/collection/search/437881",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "437881"
+      },
+      "status": "draft"
+    },
+    {
+      "publishOn": "2027-01-22",
+      "kind": "fact",
+      "body": "David shows Socrates still teaching as he reaches for the hemlock. Plato, who was not there that day, sits at the foot of the bed with his back to the scene.",
+      "attribution": "The Met",
+      "sourceCitation": "The Met, catalogue entry for The Death of Socrates (31.45)",
+      "sourceUrl": "https://www.metmuseum.org/art/collection/search/436105",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "436105"
+      },
+      "status": "draft"
+    },
+    {
+      "publishOn": "2027-01-23",
+      "kind": "fact",
+      "body": "The ballet master leaning on his stick is Jules Perrot, one of the great dancers and choreographers of the 1840s.",
+      "attribution": "The Met",
+      "sourceCitation": "The Met, catalogue entry for The Dance Class (1987.47.1)",
+      "sourceUrl": "https://www.metmuseum.org/art/collection/search/438817",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "438817"
+      },
+      "status": "draft"
+    },
+    {
+      "publishOn": "2027-01-24",
+      "kind": "fact",
+      "body": "Turner went to Venice only three times, in 1819, 1833 and 1840, but painted the city for the rest of his life. This view looks up the Grand Canal from the porch of the Salute.",
+      "attribution": "The Met",
+      "sourceCitation": "The Met, catalogue entry for Venice, from the Porch of Madonna della Salute (99.31)",
+      "sourceUrl": "https://www.metmuseum.org/art/collection/search/437853",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "437853"
+      },
+      "status": "draft"
+    },
+    {
+      "publishOn": "2027-01-25",
+      "kind": "fact",
+      "body": "Carpeaux took his subject from Canto 33 of Dante's Inferno: Count Ugolino, locked in a tower with his sons and grandsons and left to starve.",
+      "attribution": "The Met",
+      "sourceCitation": "The Met, catalogue entry for Ugolino and His Sons (67.250)",
+      "sourceUrl": "https://www.metmuseum.org/art/collection/search/204812",
+      "work": {
+        "sourceName": "met",
+        "sourceId": "204812"
+      },
+      "status": "draft"
+    }
+  ]
+}
