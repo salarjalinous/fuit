@@ -80,3 +80,19 @@ jobs:
           cache-dependency-path: services/embedder/requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
+
+  functions:
+    name: Edge Functions (deno lint, check, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/functions
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno fmt --check
+      - run: deno lint
+      - run: deno check verify-capture/index.ts capture-session/index.ts
+      - run: deno test
