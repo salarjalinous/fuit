@@ -22,7 +22,8 @@ import { distanceMeters } from '@/lib/geo/distance';
 import { formatDistance } from '@/lib/geo/format';
 import { workHref } from '@/lib/navigation';
 import { useLogbook } from '@/lib/data/logbook';
-import { PREVIEW_COMMUNITY, previewActivity } from '@/lib/preview/data';
+import { PREVIEW_COMMUNITY } from '@/lib/preview/data';
+import { useSocialData, useSocialGate } from '@/lib/social/api';
 import { activityDay, visibleActivity } from '@/lib/social/activity';
 import { localDate, todayTitle } from '@/lib/dates';
 import { streakLine, weekMarks } from '@/lib/streak/weekly';
@@ -47,12 +48,14 @@ export default function HomeScreen() {
   const sampleNote = logbook.mode === 'sample' ? SAMPLE : undefined;
   const captures = logbook.captures;
   const dates = captures.map((c) => c.capturedAt);
+  const { gate } = useSocialGate();
+  const social = useSocialData(gate === 'ready');
   const friends = useMemo(
     () =>
-      visibleActivity(previewActivity(now), now)
+      visibleActivity(social.activity ?? [], now)
         .filter((a) => a.kind === 'capture')
         .slice(0, 3),
-    [now],
+    [now, social.activity],
   );
   const community = communityLine(PREVIEW_COMMUNITY);
   const socialVisible = readSocialTabVisible();
@@ -101,7 +104,7 @@ export default function HomeScreen() {
         <Section
           title="From the community"
           seeAll={socialVisible ? '/social' : undefined}
-          note={SAMPLE}
+          note="Totals are sample data for now"
           testID="home-community">
           {community ? <ThemedText type="default">{community}</ThemedText> : null}
           {socialVisible && friends.length ? (

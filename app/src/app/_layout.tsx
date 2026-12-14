@@ -70,6 +70,10 @@ export default function RootLayout() {
           <Stack.Screen name="exhibit/new" options={{ title: 'New exhibit', headerBackTitle: 'Back' }} />
           <Stack.Screen name="exhibit/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
           <Stack.Screen name="exhibit/add" options={{ title: 'Add works', presentation: 'modal' }} />
+          <Stack.Screen name="friends/index" options={{ title: 'Friends', headerBackTitle: 'Back' }} />
+          <Stack.Screen name="friends/find" options={{ title: 'Find friends', headerBackTitle: 'Back' }} />
+          <Stack.Screen name="friends/age" options={{ title: '', presentation: 'modal' }} />
+          <Stack.Screen name="friends/terms" options={{ title: '', presentation: 'modal' }} />
         </Stack>
       </ThemeProvider>
     </Analytics>

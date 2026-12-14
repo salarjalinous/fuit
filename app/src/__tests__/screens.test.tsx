@@ -9,6 +9,10 @@ import SocialScreen from '@/app/(tabs)/social';
 import ExhibitScreen from '@/app/exhibit/[id]';
 import AddWorksScreen from '@/app/exhibit/add';
 import NewExhibitScreen from '@/app/exhibit/new';
+import AgeScreen from '@/app/friends/age';
+import FindFriendsScreen from '@/app/friends/find';
+import ConnectionsScreen from '@/app/friends/index';
+import TermsScreen from '@/app/friends/terms';
 import WorkScreen from '@/app/work/[id]';
 import { TAB_ORDER } from '@/components/app-tabs';
 import { FALLBACK_BRIEF } from '@/lib/brief/fallback';
@@ -62,7 +66,41 @@ jest.mock('@/lib/data/exhibits', () => ({
   loadExhibit: () => Promise.resolve(data.exhibit),
 }));
 
+const social: { gate: string | undefined; rows: unknown[]; connections: unknown[] } = {
+  gate: 'ready',
+  rows: [],
+  connections: [],
+};
+jest.mock('@/lib/social/api', () => {
+  const actual = jest.requireActual('@/lib/social/api');
+  return {
+    ...actual,
+    useSocialGate: () => ({ gate: auth.session ? social.gate : undefined, reload: async () => {} }),
+    useSocialData: (ready: boolean) => ({
+      activity: ready ? social.rows.map(actual.rowToActivity) : undefined,
+      connections: social.connections,
+      reload: async () => {},
+    }),
+    loadConnections: () => Promise.resolve(social.connections),
+  };
+});
+
 beforeEach(() => {
+  social.gate = 'ready';
+  social.rows = [
+    {
+      capture_id: 'a1',
+      username: 'ben',
+      captured_on: '2026-12-10',
+      work_id: 'met-437980',
+      work_title: 'Cypresses',
+      artist_display: 'Vincent van Gogh',
+      image_url: null,
+      image_license: null,
+      venue_name: 'The Met Fifth Avenue',
+    },
+  ];
+  social.connections = [{ username: 'cat', kind: 'request', since: '2026-12-13T10:00:00Z' }];
   data.captures = [
     cap('c1', 'Cypresses', 'The Met Fifth Avenue', '1889'),
     cap('c2', 'Wheat Field with Cypresses', 'The Met Fifth Avenue', '1889'),
@@ -85,6 +123,10 @@ const routes = {
   'exhibit/new': NewExhibitScreen,
   'exhibit/[id]': ExhibitScreen,
   'exhibit/add': AddWorksScreen,
+  'friends/index': ConnectionsScreen,
+  'friends/find': FindFriendsScreen,
+  'friends/age': AgeScreen,
+  'friends/terms': TermsScreen,
 };
 
 async function open(path: string) {
@@ -126,12 +168,54 @@ it('Capture explains location first and offers the in-app camera', async () => {
   expect(screen.queryByTestId('camera-soon')).toBeNull();
 });
 
-it('Social shows only activity older than 24 hours, by venue and day', async () => {
+it('Social shows friends by venue and day, never a time, with report and block', async () => {
   await open('/social');
   expect(screen.getByText(/Only people you approve/)).toBeTruthy();
+  expect(screen.getByTestId('feed-a1')).toHaveTextContent(/fuit hic at The Met Fifth Avenue/);
   expect(screen.queryByText(/\d{1,2}:\d{2}/)).toBeNull();
-  // The preview's 7-hour-old capture of The Harvesters is held back.
-  expect(screen.queryByText('The Harvesters')).toBeNull();
+  expect(screen.getByLabelText('Report or block ben')).toBeTruthy();
+  expect(screen.getByTestId('social-connections')).toHaveTextContent(/1 waiting/);
+});
+
+it('Social is closed to under-18s with an explainer and no feed', async () => {
+  social.gate = 'under_18';
+  await open('/social');
+  expect(screen.getByTestId('social-under-18')).toHaveTextContent(/18 and over/);
+  expect(screen.queryByTestId('social-feed')).toBeNull();
+});
+
+it('Social asks for age, then terms, before anything else', async () => {
+  social.gate = 'needs_age';
+  await open('/social');
+  expect(screen.getByTestId('social-confirm-age')).toBeTruthy();
+  expect(screen.queryByTestId('social-feed')).toBeNull();
+  social.gate = 'needs_terms';
+  await open('/social');
+  expect(screen.getByTestId('social-read-terms')).toBeTruthy();
+});
+
+it('the age gate warns the answer cannot be raised later', async () => {
+  await open('/friends/age');
+  expect(screen.getByTestId('age-adult')).toBeTruthy();
+  expect(screen.getByTestId('age-minor')).toBeTruthy();
+  expect(screen.getByText(/cannot change this to 18 or older later/)).toBeTruthy();
+});
+
+it('community terms include the no-tracking rule', async () => {
+  await open('/friends/terms');
+  expect(screen.getByText(/Never use Fuit to follow, track or find someone/)).toBeTruthy();
+  expect(screen.getByTestId('terms-agree')).toBeTruthy();
+});
+
+it('follow requests can be approved, and every row can be reported or blocked', async () => {
+  await open('/friends');
+  expect(await screen.findByTestId('approve-cat')).toBeTruthy();
+  expect(screen.getByLabelText('Report or block cat')).toBeTruthy();
+});
+
+it('find friends is exact username only', async () => {
+  await open('/friends/find');
+  expect(screen.getByText(/no suggestions or people search/)).toBeTruthy();
 });
 
 it('Profile shows Your eye without time claims, and venues not points', async () => {
