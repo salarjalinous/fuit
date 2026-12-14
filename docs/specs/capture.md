@@ -115,7 +115,7 @@ Points (written inside `record_capture`, one transaction): first verified captur
 | Same photo uploaded twice | Hard fail `replayed_image` |
 | Offline | Queued, pending at best, dropped after 24 h; field note saved with it and discarded if rejected. At most 20 queued (oldest dropped first), sent oldest first by the signed-in owner only (`app/src/lib/capture/queue.ts`). Stored in the app's cache folder, which device and cloud backups skip. Sign-out and account deletion clear it; sign-out warns first if captures are waiting |
 | Repeat capture | Recorded, no points, result says "Captured again" |
-| Embedder down | Capture stored as pending with reason `embedder_unavailable`, re-scored by a retry job |
+| Embedder down | `capture-session` wakes the embedder when the camera opens and `verify-capture` waits up to 20 s. If it still fails: stored as pending with reason `embedder_unavailable` and sent to the review queue; a retry job that re-scores them is not built yet |
 
 ## 7. Acceptance criteria
 

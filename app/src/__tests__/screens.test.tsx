@@ -74,6 +74,10 @@ jest.mock('@/lib/data/my-captures', () => ({
   ...jest.requireActual('@/lib/data/my-captures'),
   useMyCaptures: () => ({ captures: auth.session ? data.captures : undefined, signedIn: !!auth.session }),
 }));
+const unverified: { list: import('@/lib/data/unverified').UnverifiedCapture[] } = { list: [] };
+jest.mock('@/lib/data/unverified', () => ({
+  useUnverifiedCaptures: () => (auth.session ? unverified.list : []),
+}));
 jest.mock('@/lib/data/exhibits', () => ({
   ...jest.requireActual('@/lib/data/exhibits'),
   useMyExhibits: () => (auth.session ? [] : undefined),
@@ -124,6 +128,7 @@ beforeEach(() => {
     cap('c5', 'Irises', 'The Met Fifth Avenue', '1890'),
   ];
   data.exhibit = null;
+  unverified.list = [];
   auth.session = { user: { id: 'u1' } };
   auth.profile = { id: 'u1', username: 'salar', memberSince: '2026-12-13T20:00:00Z' };
 });
@@ -299,6 +304,26 @@ it('signed in with no captures, Home and Profile show empty states, not samples'
   await open('/');
   expect(screen.getByTestId('home-recent-empty')).toBeTruthy();
   expect(screen.getByText('Your first capture starts a streak.')).toBeTruthy();
+});
+
+it('signed in, Profile lists unverified captures apart, labeled, and leaves them out of the counts', async () => {
+  data.captures = [];
+  unverified.list = [
+    {
+      id: 'c9',
+      kind: 'unrecognized',
+      takenAt: new Date(),
+      title: 'Not recognized',
+      detail: 'Not verified · The Met Fifth Avenue · Dec 14',
+      imageUri: null,
+    },
+  ];
+  await open('/profile');
+  expect(screen.getByTestId('profile-unverified')).toHaveTextContent(/Not verified/);
+  expect(screen.getByTestId('unverified-unrecognized')).toHaveTextContent(/Not recognized/);
+  expect(screen.getByTestId('profile-unverified')).toHaveTextContent(/No points until a capture is verified/);
+  expect(screen.getByText(/0 captures · 0 points/)).toBeTruthy();
+  expect(screen.getByTestId('profile-empty')).toHaveTextContent(/No verified captures yet/);
 });
 
 it("signed in, Profile counts the user's own captures and points", async () => {

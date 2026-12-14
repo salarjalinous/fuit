@@ -200,6 +200,16 @@ export async function listQueued(userId?: string, now = Date.now()): Promise<Que
   return userId === undefined ? all : all.filter((r) => r.user_id === userId);
 }
 
+/** The local photo of a queued capture, for showing it before upload. Null once uploaded or gone. */
+export function queuedPhotoUri(id: string): string | null {
+  try {
+    const f = photoFile(id);
+    return f.exists ? f.uri : null;
+  } catch {
+    return null;
+  }
+}
+
 /** How many captures this user has waiting. Zero if the queue cannot be read. */
 export async function countQueued(userId: string): Promise<number> {
   try {

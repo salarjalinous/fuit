@@ -60,7 +60,9 @@ Deno.serve((req) =>
         method: 'POST',
         headers: { authorization: `Bearer ${embedderToken}`, 'content-type': 'image/jpeg' },
         body: jpeg,
-        signal: AbortSignal.timeout(6000),
+        // Room for a cold start: capture-session wakes the embedder when the camera opens,
+        // but a quick shutter can still land while the model loads.
+        signal: AbortSignal.timeout(20_000),
       });
       if (!res.ok) return null;
       return await res.json();

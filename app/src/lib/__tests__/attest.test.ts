@@ -106,7 +106,32 @@ describe('App Attest key flow', () => {
       throw new Error('ERR_APP_INTEGRITY_INVALID_KEY');
     };
     expect(await assertCapture('u1', async () => 'x', f.deps)).toBeNull();
-    expect(JSON.parse(f.kv.get('fuit.attest.u1')!)).toEqual({ keyId: null, registered: false });
+    expect(JSON.parse(f.kv.get('fuit.attest.v2.u1')!)).toEqual({ keyId: null, registered: false });
+  });
+
+  it('after a failed registration, retries later with a new key, never the attested one', async () => {
+    const f = fakeDeps('retry');
+    expect(await ensureAttestKey('u1', f.deps)).toBeNull();
+    expect(await ensureAttestKey('u1', f.deps)).toBeNull();
+    expect(f.calls.filter((c) => c === 'generate')).toHaveLength(1);
+    f.advance(3600_000 + 1);
+    await ensureAttestKey('u1', f.deps);
+    expect(f.calls.filter((c) => c.startsWith('attest '))).toEqual(['attest key1 n1', 'attest key2 n1']);
+  });
+
+  it('drops the attested key when the network fails during registration', async () => {
+    const f = fakeDeps();
+    f.deps.register = async () => {
+      throw new Error('offline');
+    };
+    await expect(ensureAttestKey('u1', f.deps)).resolves.toBeNull();
+    expect(JSON.parse(f.kv.get('fuit.attest.v2.u1')!)).toEqual({ keyId: null, registered: false });
+  });
+
+  it('ignores state saved by builds before the register-attest fix', async () => {
+    const f = fakeDeps();
+    f.kv.set('fuit.attest.u1', JSON.stringify({ keyId: 'old', registered: false, retryAfter: Date.now() + 3600_000 }));
+    expect(await ensureAttestKey('u1', f.deps)).toBe('key1');
   });
 
   it('never throws when Apple or the network fails', async () => {
