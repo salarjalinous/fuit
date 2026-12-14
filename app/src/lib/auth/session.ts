@@ -22,7 +22,3 @@ export function useSession(): Session | null | undefined {
   }, []);
   return session;
 }
-
-export async function signOut(): Promise<void> {
-  await getSupabase()?.auth.signOut();
-}

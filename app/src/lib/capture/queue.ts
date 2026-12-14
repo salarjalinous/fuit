@@ -16,6 +16,11 @@ import type { CaptureSignals, CaptureStatus } from './types';
  * Queued captures carry no session, so the server caps them at pending. Each
  * item is deleted after upload or after 24 h, whichever comes first, and with
  * it the only copy of its precise fix kept on the phone.
+ *
+ * The queue lives in the app's cache folder, which iOS and Android leave out of
+ * iCloud, computer, and Android Auto Backup, so no backup ever holds a queued
+ * photo or fix past the 24 h. The system may clear that folder when the phone
+ * is nearly full; a waiting capture is then lost, which we accept.
  */
 export const QUEUE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export const QUEUE_LIMIT = 20;
@@ -63,8 +68,10 @@ export function subscribeCaptureQueue(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+const queueRoot = () => new Directory(Paths.cache, DIR_NAME);
+
 function queueDir(): Directory {
-  const dir = new Directory(Paths.document, DIR_NAME);
+  const dir = queueRoot();
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
   return dir;
 }
@@ -202,10 +209,10 @@ export async function countQueued(userId: string): Promise<number> {
   }
 }
 
-/** Deletes every queued photo and record, for example when the account is deleted. */
+/** Deletes every queued photo and record: on sign-out and when the account is deleted. */
 export function clearCaptureQueue(): Promise<void> {
   return locked(async () => {
-    const dir = new Directory(Paths.document, DIR_NAME);
+    const dir = queueRoot();
     if (dir.exists) dir.delete();
     notify();
   });

@@ -1,15 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { loadProfile } from '@/lib/auth/profile';
+import { loadProfile, signOut } from '@/lib/auth/profile';
+import { clearCaptureQueue } from '@/lib/capture/queue';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+jest.mock('@/lib/capture/queue', () => ({ clearCaptureQueue: jest.fn(async () => undefined) }));
 const mockQuery: { result: { data: unknown; error: unknown } } = { result: { data: null, error: null } };
+const mockSignOut = jest.fn(async () => ({ error: null }));
 jest.mock('@/lib/supabase', () => {
   const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => mockQuery.result };
-  return { getSupabase: () => ({ from: () => chain }) };
+  return { getSupabase: () => ({ from: () => chain, auth: { signOut: mockSignOut } }) };
 });
 
 beforeEach(() => AsyncStorage.clear());
@@ -27,6 +30,17 @@ it('returns null and forgets the cache when the profile is gone', async () => {
   await loadProfile('u1');
   mockQuery.result = { data: null, error: null };
   expect(await loadProfile('u1')).toBeNull();
+  mockQuery.result = { data: null, error: { message: 'offline' } };
+  expect(await loadProfile('u1')).toBeNull();
+});
+
+it('sign-out removes queued captures and the cached profile from the phone', async () => {
+  mockQuery.result = { data: { id: 'u1', username: 'salar', created_at: '2026-12-13T20:00:00Z' }, error: null };
+  await loadProfile('u1');
+  await signOut();
+  expect(clearCaptureQueue).toHaveBeenCalled();
+  expect(mockSignOut).toHaveBeenCalled();
+  // The cache is gone: offline, nobody is remembered.
   mockQuery.result = { data: null, error: { message: 'offline' } };
   expect(await loadProfile('u1')).toBeNull();
 });

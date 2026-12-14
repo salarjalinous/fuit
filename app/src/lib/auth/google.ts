@@ -8,6 +8,8 @@ import type { SignInResult } from './apple';
 /** Where Google sends the user back to: fuit://auth/callback (allow-listed in Supabase URL settings). */
 export const GOOGLE_REDIRECT_PATH = 'auth/callback';
 
+export const GOOGLE_FAILED = 'Google did not finish signing you in. Try again.';
+
 /** Reads `code` or an error out of the redirect URL, without trusting anything else in it. */
 export function parseOAuthRedirect(url: string): { code: string } | { error: string } {
   const query = url.includes('?') ? url.slice(url.indexOf('?') + 1).split('#')[0] : '';
@@ -36,7 +38,8 @@ export async function signInWithGoogle(): Promise<SignInResult> {
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (result.type !== 'success') return 'canceled';
   const parsed = parseOAuthRedirect(result.url);
-  if ('error' in parsed) throw new Error(parsed.error);
+  // Fixed copy: on Android another app can fire the redirect with any error text.
+  if ('error' in parsed) throw new Error(GOOGLE_FAILED);
   const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(parsed.code);
   if (exchangeError) throw new Error(exchangeError.message);
   return 'signed_in';

@@ -13,6 +13,13 @@ export const BURST_PER_10_MIN = 20;
 export const MAX_UPLOAD_DELAY_S = 120;
 /** A real photo almost never matches the catalog image this closely: likely the reference itself. */
 export const NEAR_REFERENCE_SIMILARITY = 0.97;
+/**
+ * Oldest GPS fix, in seconds before the shutter, that still counts as where the photo was taken.
+ * The app only uses fixes up to 30 s old; this is the server's backstop for older builds.
+ */
+export const MAX_FIX_AGE_S = 120;
+/** A fix stamped after the shutter can only come from clock trouble or a modified client. */
+export const MAX_FIX_LEAD_S = 10;
 
 export const HARD_FAILS = new Set([
   'mock_location',
@@ -63,6 +70,8 @@ export interface ScoreInput {
   shutterInSession: boolean;
   /** Allowlisted field tester (TRUSTED_TESTER_IDS): may reach verified without a valid App Attest assertion. */
   trustedTester: boolean;
+  /** Seconds from the GPS fix to the shutter (shutter_at minus fix.at); null when the fix has no usable time. */
+  fixAgeS: number | null;
 }
 
 export interface ScoreResult {
@@ -183,6 +192,8 @@ export function scoreCapture(input: ScoreInput): ScoreResult {
   if ((best.similarity as number) >= NEAR_REFERENCE_SIMILARITY) cap('near_reference');
   // Weak GPS means the geofence proves little.
   if (indoor) cap('indoor_mode');
+  // A cached fix from earlier says where the phone was, not where the photo was taken.
+  if (input.fixAgeS == null || input.fixAgeS > MAX_FIX_AGE_S || input.fixAgeS < -MAX_FIX_LEAD_S) cap('stale_fix');
   return { status, score, workId: best.workId, reasons, parts };
 }
 

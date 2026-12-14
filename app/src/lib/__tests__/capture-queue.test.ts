@@ -66,7 +66,7 @@ jest.mock('expo-file-system', () => {
         .map((k) => new File(k));
     }
   }
-  return { File, Directory, Paths: { document: new Directory('file:///doc') }, __files: files, __dirs: dirs };
+  return { File, Directory, Paths: { cache: new Directory('file:///cache') }, __files: files, __dirs: dirs };
 });
 
 let mockUuid = 0;
@@ -89,7 +89,8 @@ const { track } = require('@/lib/analytics') as { track: jest.Mock };
 const submit = submitCapture as jest.Mock;
 const saveNote = saveFieldNote as jest.Mock;
 
-const DIR = 'file:///doc/capture-queue';
+// The cache folder: left out of iCloud, computer, and Android Auto Backup.
+const DIR = 'file:///cache/capture-queue';
 const NOW = Date.parse('2027-01-14T15:00:00Z');
 const hoursAgo = (h: number) => new Date(NOW - h * 3600_000).toISOString();
 

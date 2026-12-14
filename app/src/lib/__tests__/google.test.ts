@@ -1,4 +1,4 @@
-import { parseOAuthRedirect, signInWithGoogle } from '@/lib/auth/google';
+import { GOOGLE_FAILED, parseOAuthRedirect, signInWithGoogle } from '@/lib/auth/google';
 
 const mockAuth = {
   signInWithOAuth: jest.fn(),
@@ -49,9 +49,9 @@ describe('signInWithGoogle', () => {
     await expect(signInWithGoogle()).resolves.toBe('canceled');
     expect(mockAuth.exchangeCodeForSession).not.toHaveBeenCalled();
   });
-  it('throws the provider error', async () => {
-    mockOpen.mockResolvedValue({ type: 'success', url: 'fuit://auth/callback?error_description=Nope' });
-    await expect(signInWithGoogle()).rejects.toThrow('Nope');
+  it('shows fixed copy, never the text in the redirect', async () => {
+    mockOpen.mockResolvedValue({ type: 'success', url: 'fuit://auth/callback?error_description=Call%20this%20number' });
+    await expect(signInWithGoogle()).rejects.toThrow(GOOGLE_FAILED);
   });
   it('throws when Supabase cannot start the flow', async () => {
     mockAuth.signInWithOAuth.mockResolvedValue({ data: { url: null }, error: { message: 'provider is not enabled' } });
