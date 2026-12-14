@@ -181,6 +181,28 @@ Deno.test('attestation: verifies a real production attestation against the pinne
   ]);
 });
 
+Deno.test('attestation: verifies under the Edge Runtime WebCrypto limits (P-256/SHA-256 and P-384/SHA-384 only)', async () => {
+  // Supabase's Edge Runtime throws NotSupportedError for any other ECDSA curve and hash pairing.
+  // Apple's intermediate (P-384) signs the leaf with SHA-256, which failed in production on 2026-12-14.
+  const subtle = crypto.subtle as unknown as { verify: SubtleCrypto['verify'] };
+  const original = subtle.verify.bind(crypto.subtle);
+  subtle.verify = ((alg: EcdsaParams, key: CryptoKey, sig: BufferSource, data: BufferSource) => {
+    const curve = (key.algorithm as EcKeyAlgorithm).namedCurve;
+    const hash = typeof alg.hash === 'string' ? alg.hash : alg.hash.name;
+    if ((curve === 'P-256' && hash !== 'SHA-256') || (curve === 'P-384' && hash !== 'SHA-384')) {
+      return Promise.reject(new DOMException('Not implemented', 'NotSupportedError'));
+    }
+    return original(alg, key, sig, data);
+  }) as SubtleCrypto['verify'];
+  try {
+    const p = fx.production;
+    const res = await verifyAttestation(b64ToBytes(p.attestation), text(p.challengeBase64), p.keyId, opts);
+    assertEquals(res.environment, 'production');
+  } finally {
+    subtle.verify = original;
+  }
+});
+
 Deno.test('attestation: development environment only when allowed', async () => {
   const d = fx.development;
   const args = [b64ToBytes(d.attestation), text(d.challengeBase64), d.keyId] as const;

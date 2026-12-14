@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system';
+
 import { getSupabase } from '@/lib/supabase';
 
 import type { AppAttestField, RegisterOutcome } from './attest';
@@ -72,8 +74,10 @@ export async function submitCapture(
   const rawSignals = JSON.stringify(signals);
   const appAttest = attest ? await attest(rawSignals).catch(() => null) : null;
   const form = new FormData();
-  // React Native's FormData accepts a { uri, name, type } file descriptor.
-  form.append('photo', { uri: photoUri, name: 'capture.jpg', type: 'image/jpeg' } as unknown as Blob);
+  // An expo-file-system File, not React Native's { uri, name, type } descriptor: since SDK 58
+  // the global fetch is expo/fetch, which throws on descriptors ("Unsupported FormDataPart"),
+  // and that error looked like no connection, so every capture was queued.
+  form.append('photo', new File(photoUri) as unknown as Blob);
   form.append('signals', rawSignals);
   // Its own field: the assertion covers a hash of `signals`, so it cannot sit inside it.
   if (appAttest) form.append('app_attest', JSON.stringify(appAttest));

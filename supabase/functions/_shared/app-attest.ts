@@ -3,9 +3,14 @@
 // Follows Apple's "Validating apps that connect to your server":
 // https://developer.apple.com/documentation/devicecheck/validating-apps-that-connect-to-your-server
 //
-// No third-party dependencies: a strict CBOR subset reader and a strict DER
-// subset reader cover exactly the structures Apple sends, and every signature
-// check goes through WebCrypto. See docs/decisions.md (2026-12-14, App Attest).
+// A strict CBOR subset reader and a strict DER subset reader cover exactly the
+// structures Apple sends. Certificate signatures are checked with
+// @noble/curves (audited, no dependencies), because the Supabase Edge Runtime's
+// WebCrypto refuses ECDSA P-384 with SHA-256, which is how Apple's intermediate
+// signs the leaf. Digests and the device's P-256 assertion use WebCrypto.
+// See docs/decisions.md (2026-12-14, App Attest).
+
+import { p256, p384 } from '@noble/curves/nist';
 
 /**
  * Apple App Attestation Root CA, published at
@@ -35,9 +40,9 @@ export const APPLE_ROOT_SHA256 = '1cb9823ba28ba6ad2d33a006941de2ae4f513ef1d4e831
 const OID_NONCE = '1.2.840.113635.100.8.2';
 const OID_BASIC_CONSTRAINTS = '2.5.29.19';
 const OID_EC_PUBLIC_KEY = '1.2.840.10045.2.1';
-const CURVES: Record<string, { name: 'P-256' | 'P-384'; size: number }> = {
-  '1.2.840.10045.3.1.7': { name: 'P-256', size: 32 },
-  '1.3.132.0.34': { name: 'P-384', size: 48 },
+const CURVES: Record<string, { name: 'P-256' | 'P-384'; size: number; ecdsa: typeof p256 }> = {
+  '1.2.840.10045.3.1.7': { name: 'P-256', size: 32, ecdsa: p256 },
+  '1.3.132.0.34': { name: 'P-384', size: 48, ecdsa: p384 },
 };
 const SIG_HASH: Record<string, 'SHA-256' | 'SHA-384'> = {
   '1.2.840.10045.4.3.2': 'SHA-256',
@@ -368,15 +373,13 @@ async function verifySignedBy(child: Cert, issuer: Cert): Promise<boolean> {
   const curve = CURVES[issuer.curve];
   if (!hash || !curve) return false;
   if (!equal(child.issuer, issuer.subject)) return false;
-  const key = await crypto.subtle.importKey('spki', issuer.spki, { name: 'ECDSA', namedCurve: curve.name }, false, [
-    'verify',
-  ]);
-  return crypto.subtle.verify(
-    { name: 'ECDSA', hash },
-    key,
-    derToRawEcdsa(child.signature, curve.size),
-    new Uint8Array(child.tbs),
-  );
+  // Not crypto.subtle.verify: the Edge Runtime only pairs P-256 with SHA-256 and P-384 with SHA-384.
+  const digest = new Uint8Array(await crypto.subtle.digest(hash, new Uint8Array(child.tbs)));
+  return curve.ecdsa.verify(derToRawEcdsa(child.signature, curve.size), digest, issuer.publicKey, {
+    prehash: false,
+    format: 'compact',
+    lowS: false,
+  });
 }
 
 const within = (c: Cert, now: Date) => c.notBefore <= now && now <= c.notAfter;
