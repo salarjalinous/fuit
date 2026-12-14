@@ -184,3 +184,50 @@ describe('todays_brief rows', () => {
     expect(brief.work.location).toEqual({ latitude: 40.78, longitude: -73.96 });
   });
 });
+
+describe('social client', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { socialGate, rowToActivity, groupConnections, friendlyError } = require('@/lib/social/api');
+  const base = { username: 'ann', age_band: '18_plus', terms_accepted_at: '2026-12-14T00:00:00Z' };
+
+  it('gates on username, then age, then terms', () => {
+    expect(socialGate({ ...base, username: null })).toBe('needs_username');
+    expect(socialGate({ ...base, age_band: null })).toBe('needs_age');
+    expect(socialGate({ ...base, age_band: '13_17' })).toBe('under_18');
+    expect(socialGate({ ...base, age_band: 'under_13' })).toBe('under_18');
+    expect(socialGate({ ...base, terms_accepted_at: null })).toBe('needs_terms');
+    expect(socialGate(base)).toBe('ready');
+  });
+
+  it('activity carries a day, never a time, and no unlicensed image', () => {
+    const a = rowToActivity({
+      capture_id: 'c',
+      username: 'ben',
+      captured_on: '2026-12-10',
+      work_id: 'w',
+      work_title: 'T',
+      artist_display: null,
+      image_url: 'https://x/y.jpg',
+      image_license: null,
+      venue_name: 'The Met',
+    });
+    expect([a.happenedAt.getHours(), a.happenedAt.getMinutes()]).toEqual([0, 0]);
+    expect(a.happenedAt.getDate()).toBe(10);
+    expect(a.workImageUrl).toBeNull();
+  });
+
+  it('groups connections', () => {
+    const g = groupConnections([
+      { username: 'b', kind: 'request', since: '' },
+      { username: 'a', kind: 'request', since: '' },
+      { username: 'c', kind: 'blocked', since: '' },
+    ]);
+    expect(g.requests).toEqual(['a', 'b']);
+    expect(g.blocked).toEqual(['c']);
+  });
+
+  it('turns database errors into plain sentences', () => {
+    expect(friendlyError('no such user')).toBe('No one by that username.');
+    expect(friendlyError('something odd')).toMatch(/try again/);
+  });
+});

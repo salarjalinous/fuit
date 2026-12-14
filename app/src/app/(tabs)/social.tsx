@@ -1,6 +1,6 @@
 import { Link, router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ActionSheetIOS, Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useMemo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Thumb } from '@/components/ui/art-image';
@@ -12,7 +12,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/auth/session';
 import { workHref } from '@/lib/navigation';
-import { previewActivity } from '@/lib/preview/data';
+import { groupConnections, openSafetySheet, useSocialData, useSocialGate, type SocialGate } from '@/lib/social/api';
 import { activityDay, activityLine, visibleActivity, type ActivityItem } from '@/lib/social/activity';
 
 /**
@@ -23,29 +23,11 @@ import { activityDay, activityLine, visibleActivity, type ActivityItem } from '@
 export default function SocialScreen() {
   const now = useMemo(() => new Date(), []);
   const session = useSession();
-  const [hidden, setHidden] = useState<Set<string>>(new Set());
-  const feed = useMemo(
-    () => visibleActivity(previewActivity(now), now).filter((a) => !hidden.has(a.username)),
-    [now, hidden],
-  );
-
-  const onMore = (item: ActivityItem) => {
-    const report = () => Alert.alert('Report sent', 'Thanks. A moderator reviews every report within a day.');
-    const block = () => setHidden((s) => new Set(s).add(item.username));
-    const options = ['Report', `Block ${item.username}`, 'Cancel'];
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { options, destructiveButtonIndex: 1, cancelButtonIndex: 2 },
-        (i) => (i === 0 ? report() : i === 1 ? block() : undefined),
-      );
-    } else {
-      Alert.alert(item.username, undefined, [
-        { text: 'Report', onPress: report },
-        { text: `Block ${item.username}`, style: 'destructive', onPress: block },
-        { text: 'Cancel', style: 'cancel' },
-      ]);
-    }
-  };
+  const { gate } = useSocialGate();
+  const ready = gate === 'ready';
+  const { activity, connections, reload } = useSocialData(ready);
+  const groups = groupConnections(connections);
+  const feed = useMemo(() => visibleActivity(activity ?? [], now), [activity, now]);
 
   if (session === null) {
     return (
@@ -65,6 +47,14 @@ export default function SocialScreen() {
     );
   }
 
+  if (gate && gate !== 'ready') {
+    return (
+      <Screen title="Social" testID="social-screen">
+        <GateNotice gate={gate} />
+      </Screen>
+    );
+  }
+
   return (
     <Screen title="Social" testID="social-screen">
       <ThemedText type="caption" themeColor="textSecondary" style={styles.rule}>
@@ -72,17 +62,35 @@ export default function SocialScreen() {
       </ThemedText>
 
       <View style={styles.actions}>
-        <ActionRow label="Find friends by username" />
-        <ActionRow label="Follow requests" detail="None" />
+        <ActionRow label="Find friends by username" testID="social-find" onPress={() => router.push('/friends/find')} />
+        <ActionRow
+          label="Follow requests and friends"
+          detail={groups.requests.length ? `${groups.requests.length} waiting` : undefined}
+          testID="social-connections"
+          onPress={() => router.push('/friends')}
+        />
       </View>
 
-      <Section title="Friends" note="Sample data for now" testID="social-feed">
-        {feed.length === 0 ? (
-          <ThemedText type="default">Find friends by username to see what they capture.</ThemedText>
+      <Section title="Friends" testID="social-feed">
+        {activity === undefined ? (
+          <ThemedText type="caption" themeColor="textSecondary">
+            Opening
+          </ThemedText>
+        ) : feed.length === 0 ? (
+          <ThemedText type="default" testID="social-empty">
+            {groups.following.length
+              ? 'Nothing from your friends yet. Captures show up here a day after they happen.'
+              : 'Find friends by username to see what they capture.'}
+          </ThemedText>
         ) : (
           <View style={styles.feed}>
             {feed.map((item) => (
-              <FeedItem key={item.id} item={item} now={now} onMore={() => onMore(item)} />
+              <FeedItem
+                key={item.id}
+                item={item}
+                now={now}
+                onMore={() => openSafetySheet({ username: item.username, captureId: item.id }, reload)}
+              />
             ))}
           </View>
         )}
@@ -91,9 +99,54 @@ export default function SocialScreen() {
   );
 }
 
-function ActionRow({ label, detail }: { label: string; detail?: string }) {
+function GateNotice({ gate }: { gate: Exclude<SocialGate, 'ready'> }) {
+  if (gate === 'under_18') {
+    return (
+      <View style={styles.signedOut} testID="social-under-18">
+        <ThemedText type="default">
+          Social is for people 18 and over for now. Everything else in Fuit is yours: capturing, your logbook, streaks
+          and exhibits.
+        </ThemedText>
+      </View>
+    );
+  }
+  if (gate === 'needs_username') {
+    return (
+      <View style={styles.signedOut} testID="social-needs-username">
+        <ThemedText type="default">Choose a username first. It is the only name friends see.</ThemedText>
+        <TextButton label="Choose a username" onPress={() => router.push('/choose-username')} />
+      </View>
+    );
+  }
+  if (gate === 'needs_age') {
+    return (
+      <View style={styles.signedOut} testID="social-needs-age">
+        <ThemedText type="default">Social is for people 18 and over. Confirm your age to continue.</ThemedText>
+        <TextButton label="Confirm age" testID="social-confirm-age" onPress={() => router.push('/friends/age')} />
+      </View>
+    );
+  }
   return (
-    <Pressable style={styles.actionRow} accessibilityRole="button">
+    <View style={styles.signedOut} testID="social-needs-terms">
+      <ThemedText type="default">Before you follow anyone, read and accept the community terms.</ThemedText>
+      <TextButton label="Read the terms" testID="social-read-terms" onPress={() => router.push('/friends/terms')} />
+    </View>
+  );
+}
+
+function ActionRow({
+  label,
+  detail,
+  onPress,
+  testID,
+}: {
+  label: string;
+  detail?: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  return (
+    <Pressable style={styles.actionRow} accessibilityRole="button" onPress={onPress} testID={testID}>
       <ThemedText type="default">{label}</ThemedText>
       <View style={styles.actionRight}>
         {detail ? (
@@ -118,7 +171,11 @@ function FeedItem({ item, now, onMore }: { item: ActivityItem; now: Date; onMore
             {activityLine(item)} · {activityDay(item.happenedAt, now)}
           </ThemedText>
         </View>
-        <Pressable onPress={onMore} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Report or block ${item.username}`}>
+        <Pressable
+          onPress={onMore}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel={`Report or block ${item.username}`}>
           <Icon name="ellipsis" size={16} />
         </Pressable>
       </View>
