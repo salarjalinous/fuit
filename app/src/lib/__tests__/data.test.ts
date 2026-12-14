@@ -231,3 +231,22 @@ describe('social client', () => {
     expect(friendlyError('something odd')).toMatch(/try again/);
   });
 });
+
+describe('declared age range', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { bandFromRange, declaredAgeRangeSupported } = require('@/lib/age/declared-range');
+
+  it('maps ranges to bands, and only a lower bound of 18 unlocks Social', () => {
+    expect(bandFromRange({ lowerBound: 18, upperBound: null })).toBe('18_plus');
+    expect(bandFromRange({ lowerBound: 13, upperBound: 17 })).toBe('13_17');
+    expect(bandFromRange({ lowerBound: null, upperBound: 12 })).toBe('under_13');
+    expect(bandFromRange({ lowerBound: 13, upperBound: null })).toBe('13_17');
+    expect(bandFromRange({ lowerBound: null, upperBound: null })).toBeNull();
+  });
+
+  it('is used only on iOS 26 and later, where it reflects the user', () => {
+    expect(declaredAgeRangeSupported('ios', '26.1')).toBe(true);
+    expect(declaredAgeRangeSupported('ios', '18.4')).toBe(false);
+    expect(declaredAgeRangeSupported('android', 36)).toBe(false);
+  });
+});
