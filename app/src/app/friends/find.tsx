@@ -7,7 +7,7 @@ import { Screen } from '@/components/ui/screen';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { normalizeUsername } from '@/lib/auth/username';
-import { findUser, requestFollow } from '@/lib/social/api';
+import { findUser, openSafetySheet, requestFollow } from '@/lib/social/api';
 
 const RELATION: Record<string, string> = {
   pending: 'Requested. They will see it in their requests.',
@@ -48,7 +48,9 @@ export default function FindFriendsScreen() {
 
   return (
     <Screen underHeader testID="find-friends-screen">
-      <ThemedText type="default">Type the exact username of a friend. Fuit has no suggestions or people search.</ThemedText>
+      <ThemedText type="default">
+        Type the exact username of a friend. Fuit has no suggestions or people search.
+      </ThemedText>
       <TextInput
         value={query}
         onChangeText={setQuery}
@@ -75,6 +77,11 @@ export default function FindFriendsScreen() {
       ) : result ? (
         <View style={styles.result} testID="find-result">
           <ThemedText type="smallBold">{result.username}</ThemedText>
+          <TextButton
+            label="Report or block"
+            testID="find-safety"
+            onPress={() => openSafetySheet({ username: result.username }, () => setResult(null))}
+          />
           {result.relation === 'none' ? (
             <TextButton label="Ask to follow" onPress={follow} testID="find-follow" />
           ) : (

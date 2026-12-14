@@ -109,6 +109,10 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 
 export function friendlyError(message: string): string {
   if (/no such user/.test(message)) return 'No one by that username.';
+  if (/too many (find_user|request_follow|friends_activity|username_check) attempts/.test(message))
+    return 'That is a lot for now. Try again later.';
+  if (/too many report attempts/.test(message))
+    return 'You have sent a lot of reports today. Email hello@fuit.app if it is urgent.';
   if (/too many follow/.test(message)) return 'That is a lot of requests for one day. Try again tomorrow.';
   if (/too many reports/.test(message))
     return 'You have sent a lot of reports today. Email hello@fuit.app if it is urgent.';
@@ -179,7 +183,7 @@ export const unblockUser = (username: string) => rpc<void>('unblock_user', { p_u
 export const reportCapture = (captureId: string, reason: ReportReason) =>
   rpc<string>('report_content', { p_kind: 'capture', p_target: captureId, p_reason: reason });
 export const reportUser = (username: string, reason: ReportReason) =>
-  rpc<string>('report_user', { p_username: username, p_reason: reason });
+  rpc<void>('report_user', { p_username: username, p_reason: reason });
 export const acceptTerms = () => rpc<void>('accept_terms', { p_version: TERMS_VERSION });
 export const setAgeBand = (band: AgeBand) => rpc<void>('set_age_band', { p_band: band });
 
