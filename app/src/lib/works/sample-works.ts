@@ -3,8 +3,9 @@ import type { PublicWork } from '@/lib/works/types';
 /**
  * Hand-checked sample catalog for development before Supabase is connected.
  * Coordinates are approximate (to roughly 20 m). Museum works use the venue's
- * coordinates. No images: real imagery comes only from the open-access seed
- * pipeline, with its license recorded.
+ * coordinates. Images only for Met works whose record says Open Access (CC0),
+ * checked against the Met collection API on 2026-12-13, with the license and
+ * credit line recorded. Everything else has no image.
  *
  * Copyright notes matter for public art: the US has no freedom of panorama for
  * sculpture, so copyrighted outdoor works are flagged and the app must not
@@ -19,6 +20,17 @@ const base = {
   sensitivity: 'none',
 } as const;
 
+/** Met Open Access record: CC0 image, credit line, and the object page. */
+function met(objectId: number, imagePath: string, creditLine: string) {
+  return {
+    imageUrl: `https://images.metmuseum.org/CRDImages/${imagePath}`,
+    imageLicense: 'CC0, Met Open Access',
+    creditLine,
+    sourceName: 'The Met Open Access',
+    sourceUrl: `https://www.metmuseum.org/art/collection/search/${objectId}`,
+  } as const;
+}
+
 export const SAMPLE_WORKS: readonly PublicWork[] = [
   {
     ...base,
@@ -31,7 +43,85 @@ export const SAMPLE_WORKS: readonly PublicWork[] = [
     location: MET_FIFTH_AVENUE,
     displayStatus: 'on_view',
     copyrightStatus: 'public_domain',
-    sourceName: 'sample (verify against Met Open Access)',
+    ...met(11417, 'ad/web-large/DP215410.jpg', 'Gift of John Stewart Kennedy, 1897'),
+  },
+  {
+    ...base,
+    id: 'met-437980',
+    title: 'Cypresses',
+    artist: 'Vincent van Gogh',
+    dateText: '1889',
+    kind: 'painting',
+    venueName: 'The Met Fifth Avenue',
+    location: MET_FIFTH_AVENUE,
+    displayStatus: 'on_view',
+    copyrightStatus: 'public_domain',
+    ...met(437980, 'ep/web-large/DP130999.jpg', 'Rogers Fund, 1949'),
+  },
+  {
+    ...base,
+    id: 'met-435809',
+    title: 'The Harvesters',
+    artist: 'Pieter Bruegel the Elder',
+    dateText: '1565',
+    kind: 'painting',
+    venueName: 'The Met Fifth Avenue',
+    location: MET_FIFTH_AVENUE,
+    displayStatus: 'on_view',
+    copyrightStatus: 'public_domain',
+    ...met(435809, 'ep/web-large/DP119115.jpg', 'Rogers Fund, 1919'),
+  },
+  {
+    ...base,
+    id: 'met-437881',
+    title: 'Young Woman with a Water Pitcher',
+    artist: 'Johannes Vermeer',
+    dateText: 'ca. 1662',
+    kind: 'painting',
+    venueName: 'The Met Fifth Avenue',
+    location: MET_FIFTH_AVENUE,
+    displayStatus: 'on_view',
+    copyrightStatus: 'public_domain',
+    ...met(437881, 'ep/web-large/DP353257.jpg', 'Marquand Collection, Gift of Henry G. Marquand, 1889'),
+  },
+  {
+    ...base,
+    id: 'met-253370',
+    title: 'Marble statue of a kouros (youth)',
+    artist: null,
+    dateText: 'ca. 590–580 BCE',
+    kind: 'sculpture',
+    venueName: 'The Met Fifth Avenue',
+    location: MET_FIFTH_AVENUE,
+    displayStatus: 'on_view',
+    copyrightStatus: 'public_domain',
+    ...met(253370, 'gr/web-large/DP-23263-005.jpg', 'Fletcher Fund, 1932'),
+  },
+  {
+    ...base,
+    id: 'met-437853',
+    title: 'Venice, from the Porch of Madonna della Salute',
+    artist: 'Joseph Mallord William Turner',
+    dateText: 'ca. 1835',
+    kind: 'painting',
+    venueName: 'The Met Fifth Avenue',
+    location: MET_FIFTH_AVENUE,
+    displayStatus: 'on_view',
+    copyrightStatus: 'public_domain',
+    ...met(437853, 'ep/web-large/DP169568.jpg', 'Bequest of Cornelius Vanderbilt, 1899'),
+  },
+  {
+    ...base,
+    id: 'met-438817',
+    title: 'The Dance Class',
+    artist: 'Edgar Degas',
+    dateText: '1874',
+    kind: 'painting',
+    venueName: 'The Met Fifth Avenue',
+    location: MET_FIFTH_AVENUE,
+    displayStatus: 'on_view',
+    copyrightStatus: 'public_domain',
+    ...met(438817, 'ep/web-large/DP-20101-001.jpg', 'Bequest of Mrs. Harry Payne Bingham, 1986'),
   },
   {
     ...base,
@@ -44,7 +134,7 @@ export const SAMPLE_WORKS: readonly PublicWork[] = [
     location: MET_FIFTH_AVENUE,
     displayStatus: 'on_view',
     copyrightStatus: 'public_domain',
-    sourceName: 'sample (verify against Met Open Access)',
+    ...met(547802, 'eg/web-large/DP240337.jpg', 'Given to the United States by Egypt in 1965, awarded to The Metropolitan Museum of Art in 1967'),
   },
   {
     ...base,

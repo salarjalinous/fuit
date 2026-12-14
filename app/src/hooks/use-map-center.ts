@@ -1,5 +1,5 @@
 import * as Location from 'expo-location';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { NYC_CENTER } from '@/lib/works/discover';
 import type { LatLng } from '@/lib/works/types';
@@ -12,47 +12,61 @@ export type MapCenterState = {
   /** 'device' when the user granted location, otherwise 'default'. */
   origin: 'device' | 'default';
   loading: boolean;
+  /** 'undetermined' until the user has been asked. */
+  permission: 'granted' | 'denied' | 'undetermined';
 };
 
 /**
- * Asks for foreground ("while using the app") location only, at Balanced
- * accuracy, once. The position stays on the device; callers coarsen it before
- * any network request. Never requests background location.
+ * Foreground ("while using the app") location only, at Balanced accuracy. The
+ * position stays on the device; callers coarsen it before any network request.
+ * Never requests background location.
+ *
+ * `ask: false` never shows the system prompt (Home and Capture ask only when
+ * the user taps "Use my location"); it still reads the position if location
+ * was already granted. Call `request()` from that tap.
  */
-export function useMapCenter(): MapCenterState {
+export function useMapCenter({ ask = true }: { ask?: boolean } = {}) {
   const [state, setState] = useState<MapCenterState>({
     center: NYC_DEFAULT_CENTER,
     origin: 'default',
     loading: true,
+    permission: 'undetermined',
   });
+
+  const locate = useCallback(async (prompt: boolean, isCancelled: () => boolean) => {
+    try {
+      const perm = prompt
+        ? await Location.requestForegroundPermissionsAsync()
+        : await Location.getForegroundPermissionsAsync();
+      if (perm.status !== 'granted') {
+        if (!isCancelled()) setState((s) => ({ ...s, loading: false, permission: perm.status as MapCenterState['permission'] }));
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      if (!isCancelled()) {
+        setState({
+          center: { latitude: pos.coords.latitude, longitude: pos.coords.longitude },
+          origin: 'device',
+          loading: false,
+          permission: 'granted',
+        });
+      }
+    } catch {
+      if (!isCancelled()) setState((s) => ({ ...s, loading: false }));
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') {
-          if (!cancelled) setState((s) => ({ ...s, loading: false }));
-          return;
-        }
-        const pos = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        if (!cancelled) {
-          setState({
-            center: { latitude: pos.coords.latitude, longitude: pos.coords.longitude },
-            origin: 'device',
-            loading: false,
-          });
-        }
-      } catch {
-        if (!cancelled) setState((s) => ({ ...s, loading: false }));
-      }
+      await locate(ask, () => cancelled);
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [ask, locate]);
 
-  return state;
+  const request = useCallback(() => locate(true, () => false), [locate]);
+
+  return { ...state, request };
 }

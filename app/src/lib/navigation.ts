@@ -1,0 +1,14 @@
+import { router, type Href } from 'expo-router';
+
+/**
+ * The camera is owned by the capture thread (app/src/app/camera.tsx, a
+ * full-screen modal above the tabs). Until that route lands this navigates to
+ * an unmatched route, so the button is only shown when `CAMERA_READY` is true.
+ */
+export const CAMERA_READY = false;
+
+export function openCamera(workId?: string): void {
+  router.push({ pathname: '/camera', params: workId ? { workId } : {} } as unknown as Href);
+}
+
+export const workHref = (id: string): Href => ({ pathname: '/work/[id]', params: { id } });

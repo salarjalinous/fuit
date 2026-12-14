@@ -126,3 +126,9 @@ Format: decision, alternatives, why, reversibility. Newest first. "Proposed" ent
 - **Alternatives:** Social in v1.1 (recommended by the team); public activity at launch.
 - **Why:** Salar wants the social loop at launch. Friends only plus the delay keeps the location-exposure and App Store 1.2 risk small enough to build before Jan 5.
 - **Reversibility:** Easy to hide (flag); data model additions are hard to remove once users have follows.
+
+## 2026-12-13 Five-tab app shell: root stack, tab group, PostHog kill switch for Social
+- **Decision:** `app/src/app/_layout.tsx` is a root `Stack` (fonts, analytics, theme) holding the `(tabs)` group, pushed screens such as `work/[id]`, and the capture flow's full-screen modals (`camera`, `capture-result`, owned by the capture thread). Tabs live in `app/src/app/(tabs)/` with SF Symbol icons. The Social tab hides when the PostHog flag `hide-social-tab` is on, read through the existing analytics client, so no update is needed. Screens that need an account use `app/src/lib/preview/data.ts` and say "Sample until sign-in arrives" until auth and captures land.
+- **Alternatives:** Tabs at the root with the camera as a tab route (no modal over the tab bar); a Supabase config table for the flag; custom PNG tab icons now.
+- **Why:** Modals above the tab bar need a stack at the root. PostHog is already approved and in the app, so the flag adds no vendor. SF Symbols are native and thin; custom line-drawn icons can replace them later in one file without a native rebuild.
+- **Reversibility:** Easy. The flag is one module (`lib/flags/social.ts`); icons and preview data are isolated.

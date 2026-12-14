@@ -58,7 +58,8 @@ describe('groupByPlace', () => {
   it('puts works that share a venue point under one marker', () => {
     const places = groupByPlace(filterNearby(SAMPLE_WORKS, MET, 300));
     const met = places.find((p) => p.name === 'The Met Fifth Avenue');
-    expect(met?.works).toHaveLength(2);
+    expect(met?.works.length).toBeGreaterThan(1);
+    expect(new Set(met?.works.map((w) => w.venueName))).toEqual(new Set(['The Met Fifth Avenue']));
     const geo = placesToGeoJSON(places);
     expect(geo.features).toHaveLength(places.length);
     expect(geo.features[0].geometry.coordinates[0]).toBeLessThan(0); // [lng, lat]
@@ -75,7 +76,7 @@ describe('earnsPoints', () => {
 });
 
 describe('sample catalog', () => {
-  it('has unique ids, valid coordinates in NYC, and no images', () => {
+  it('has unique ids, valid coordinates in NYC, and images only with a license', () => {
     const ids = new Set(SAMPLE_WORKS.map((w) => w.id));
     expect(ids.size).toBe(SAMPLE_WORKS.length);
     for (const w of SAMPLE_WORKS) {
@@ -83,7 +84,11 @@ describe('sample catalog', () => {
       expect(w.location.latitude).toBeLessThan(41);
       expect(w.location.longitude).toBeGreaterThan(-74.3);
       expect(w.location.longitude).toBeLessThan(-73.6);
-      expect(w.imageUrl).toBeNull();
+      if (w.imageUrl) {
+        expect(w.imageLicense).toMatch(/CC0/);
+        expect(w.imageUrl).toMatch(/^https:\/\/images\.metmuseum\.org\//);
+        expect(w.creditLine).toBeTruthy();
+      }
     }
   });
 });

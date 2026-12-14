@@ -4,7 +4,20 @@ import { BrandFonts, Fonts, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
+  type?:
+    | 'default'
+    | 'title'
+    | 'small'
+    | 'smallBold'
+    | 'subtitle'
+    | 'link'
+    | 'linkPrimary'
+    | 'code'
+    | 'heading'
+    | 'artTitle'
+    | 'artTitleSmall'
+    | 'quote'
+    | 'caption';
   themeColor?: ThemeColor;
 };
 
@@ -50,6 +63,33 @@ const styles = StyleSheet.create({
     fontFamily: BrandFonts.uiMedium,
     lineHeight: 30,
     fontSize: 14,
+  },
+  /** Section headings: display face, no trailing period. */
+  heading: {
+    fontFamily: BrandFonts.display,
+    fontSize: 22,
+    lineHeight: 28,
+  },
+  /** Artwork titles are the only italics, as museums set them. */
+  artTitle: {
+    fontFamily: BrandFonts.displayItalic,
+    fontSize: 22,
+    lineHeight: 28,
+  },
+  artTitleSmall: {
+    fontFamily: BrandFonts.displayItalic,
+    fontSize: 17,
+    lineHeight: 22,
+  },
+  quote: {
+    fontFamily: BrandFonts.displayRegular,
+    fontSize: 21,
+    lineHeight: 29,
+  },
+  caption: {
+    fontFamily: BrandFonts.ui,
+    fontSize: 13,
+    lineHeight: 19,
   },
   code: {
     fontFamily: Fonts.mono,

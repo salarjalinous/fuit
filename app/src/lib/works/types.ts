@@ -43,6 +43,8 @@ export type PublicWork = {
   /** Only open-access images; null when no license allows display. */
   imageUrl: string | null;
   imageLicense: string | null;
+  /** Holder's credit line, shown under the image with the license. */
+  creditLine?: string | null;
   sourceName: string;
   sourceUrl: string | null;
 };
