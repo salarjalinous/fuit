@@ -56,3 +56,9 @@ The preview build runs on its own. For day-to-day development use `--profile dev
 - App Store Connect app record: [appstoreconnect.apple.com/apps](https://appstoreconnect.apple.com/apps), New App, platform iOS, name Fuit, bundle ID `app.fuit.mobile`, SKU `fuit-ios`. Needs a privacy policy URL and support URL (see `docs/specs/web-pages.md`).
 - Sign in with Apple and Google OAuth clients (auth task).
 - Billing alerts on Supabase, Mapbox, PostHog, Expo.
+
+## Capture backend (Edge Functions and embedder)
+
+1. Repository secrets for `Deploy Edge Functions`: `SUPABASE_ACCESS_TOKEN` (create at https://supabase.com/dashboard/account/tokens) and `SUPABASE_PROJECT_REF` (the id in your project URL).
+2. Edge Function secrets, set once in Supabase > Edge Functions > Secrets: `EMBEDDER_URL` and `EMBEDDER_TOKEN` (any random string of 32+ characters, the same value the embedder host uses).
+3. Embedder host: see `services/embedder/README.md`. Until it is deployed, captures are recorded as pending with reason `embedder_unavailable`.
