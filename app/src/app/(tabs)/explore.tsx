@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceSheet } from '@/components/place-sheet';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { WorkQuickView } from '@/components/work-quick-view';
 import { LinkRow } from '@/components/ui/work-link-row';
 import { hasMapboxToken, WorksMap } from '@/components/works-map';
 import { BottomTabInset, Spacing } from '@/constants/theme';
@@ -12,7 +13,7 @@ import { useMapCenter } from '@/hooks/use-map-center';
 import { useNearbyWorks } from '@/hooks/use-nearby-works';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDistance } from '@/lib/geo/format';
-import { workHref } from '@/lib/navigation';
+import type { NearbyWork } from '@/lib/works/nearby';
 import { groupByPlace } from '@/lib/works/places';
 
 type View_ = 'map' | 'list';
@@ -30,6 +31,7 @@ export default function ExploreScreen() {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const selected = places.find((p) => p.key === selectedKey) ?? null;
   const [view, setView] = useState<View_>(hasMapboxToken ? 'map' : 'list');
+  const [quick, setQuick] = useState<NearbyWork | null>(null);
 
   if (loading) {
     return (
@@ -72,7 +74,7 @@ export default function ExploreScreen() {
           }
           renderItem={({ item }) => (
             <LinkRow
-              href={workHref(item.id)}
+              onPress={() => setQuick(item)}
               imageUrl={item.imageUrl}
               title={item.title}
               subtitle={origin === 'device' ? `${item.venueName} · ${formatDistance(item.distanceM)}` : item.venueName}
@@ -112,7 +114,10 @@ export default function ExploreScreen() {
         ) : null}
       </View>
 
-      {selected && view === 'map' ? <PlaceSheet place={selected} onClose={() => setSelectedKey(null)} /> : null}
+      {selected && view === 'map' ? (
+        <PlaceSheet place={selected} onClose={() => setSelectedKey(null)} onSelectWork={setQuick} />
+      ) : null}
+      <WorkQuickView work={quick} onClose={() => setQuick(null)} />
     </ThemedView>
   );
 }
@@ -121,6 +126,14 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: Spacing.four },
-  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: Spacing.four, paddingBottom: Spacing.two, gap: Spacing.one },
+  top: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.two,
+    gap: Spacing.one,
+  },
   switch: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.four },
 });

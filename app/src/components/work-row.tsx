@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -13,11 +13,16 @@ const SENSITIVITY_NOTE: Record<NearbyWork['sensitivity'], string | null> = {
   needs_review: 'Under review. No points until reviewed.',
 };
 
-export function WorkRow({ work }: { work: NearbyWork }) {
+export function WorkRow({ work, onPress }: { work: NearbyWork; onPress?: () => void }) {
   const byline = [work.artist, work.dateText].filter(Boolean).join(', ');
   const note = SENSITIVITY_NOTE[work.sensitivity];
   return (
-    <View style={styles.row} testID={`work-${work.id}`}>
+    <Pressable
+      style={styles.row}
+      testID={`work-${work.id}`}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      onPress={onPress}>
       <ThemedText type="smallBold">{work.title}</ThemedText>
       {byline ? <ThemedText type="small">{byline}</ThemedText> : null}
       <ThemedText type="small" themeColor="textSecondary">
@@ -34,7 +39,7 @@ export function WorkRow({ work }: { work: NearbyWork }) {
           {note}
         </ThemedText>
       ) : null}
-    </View>
+    </Pressable>
   );
 }
 

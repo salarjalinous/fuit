@@ -8,6 +8,7 @@
  * sample-works.ts.
  */
 import type { CommunityTotals } from '@/lib/community/totals';
+import type { Exhibit, ExhibitItem } from '@/lib/data/exhibits';
 import type { ActivityItem } from '@/lib/social/activity';
 import type { TasteCapture } from '@/lib/taste/your-eye';
 import { SAMPLE_WORKS } from '@/lib/works/sample-works';
@@ -39,21 +40,121 @@ export function previewCaptures(now: Date): PreviewCapture[] {
 }
 
 export const PREVIEW_TASTE: TasteCapture[] = [
-  { kind: 'painting', year: 1889, school: 'Dutch', venueName: 'The Met Fifth Avenue', sensitivity: 'none', reaction: 'moved' },
-  { kind: 'painting', year: 1835, school: 'British', venueName: 'The Met Fifth Avenue', sensitivity: 'none', reaction: 'moved' },
-  { kind: 'painting', year: 1565, school: 'Netherlandish', venueName: 'The Met Fifth Avenue', sensitivity: 'none', reaction: 'glad' },
-  { kind: 'sculpture', year: -585, school: 'Greek', venueName: 'The Met Fifth Avenue', sensitivity: 'none', reaction: 'moved' },
-  { kind: 'sculpture', year: 1873, school: 'American', venueName: 'Central Park', sensitivity: 'none', reaction: 'glad' },
-  { kind: 'painting', year: 1662, school: 'Dutch', venueName: 'The Met Fifth Avenue', sensitivity: 'none', reaction: 'glad' },
-  { kind: 'painting', year: 1874, school: 'French', venueName: 'The Met Fifth Avenue', sensitivity: 'none', reaction: null },
+  {
+    kind: 'painting',
+    year: 1889,
+    school: 'Dutch',
+    venueName: 'The Met Fifth Avenue',
+    sensitivity: 'none',
+    reaction: 'moved',
+  },
+  {
+    kind: 'painting',
+    year: 1835,
+    school: 'British',
+    venueName: 'The Met Fifth Avenue',
+    sensitivity: 'none',
+    reaction: 'moved',
+  },
+  {
+    kind: 'painting',
+    year: 1565,
+    school: 'Netherlandish',
+    venueName: 'The Met Fifth Avenue',
+    sensitivity: 'none',
+    reaction: 'glad',
+  },
+  {
+    kind: 'sculpture',
+    year: -585,
+    school: 'Greek',
+    venueName: 'The Met Fifth Avenue',
+    sensitivity: 'none',
+    reaction: 'moved',
+  },
+  {
+    kind: 'sculpture',
+    year: 1873,
+    school: 'American',
+    venueName: 'Central Park',
+    sensitivity: 'none',
+    reaction: 'glad',
+  },
+  {
+    kind: 'painting',
+    year: 1662,
+    school: 'Dutch',
+    venueName: 'The Met Fifth Avenue',
+    sensitivity: 'none',
+    reaction: 'glad',
+  },
+  {
+    kind: 'painting',
+    year: 1874,
+    school: 'French',
+    venueName: 'The Met Fifth Avenue',
+    sensitivity: 'none',
+    reaction: null,
+  },
 ];
 
 export type PreviewExhibit = { id: string; title: string; cover: PublicWork; count: number };
 
-export const PREVIEW_EXHIBITS: PreviewExhibit[] = [
-  { id: 'ex-water', title: 'Water and light', cover: work('met-437853'), count: 4 },
-  { id: 'ex-trees', title: 'Trees', cover: work('met-437980'), count: 3 },
+const sampleItem = (id: string, position: number, note: string | null): ExhibitItem => {
+  const w = work(id);
+  return {
+    captureId: `sample-${id}`,
+    position,
+    note,
+    work: {
+      id: w.id,
+      title: w.title,
+      artist: w.artist,
+      dateText: w.dateText,
+      imageUrl: w.imageUrl,
+      imageLicense: w.imageLicense,
+      sensitivity: w.sensitivity,
+      venueName: w.venueName,
+    },
+  };
+};
+
+/** Full sample exhibits, so signed-out visitors can walk through a room. */
+export const PREVIEW_EXHIBIT_DETAIL: Exhibit[] = [
+  {
+    id: 'ex-water',
+    title: 'Water and light',
+    intro: 'Four ways of painting and sculpting water, from a Venetian afternoon to a fountain in the park.',
+    visibility: 'private',
+    shareToken: null,
+    theme: 'dark_gallery',
+    items: [
+      sampleItem('met-437853', 0, 'Turner lets the lagoon dissolve into the sky. Stand back from it.'),
+      sampleItem('met-437881', 1, 'The light from the window does all the work.'),
+      sampleItem('sample-met-washington-delaware', 2, null),
+      sampleItem('sample-angel-of-the-waters', 3, 'Go on a weekday morning, before the crowds.'),
+    ],
+  },
+  {
+    id: 'ex-trees',
+    title: 'Trees',
+    intro: 'Two painters, three centuries apart, looking hard at what grows.',
+    visibility: 'private',
+    shareToken: null,
+    theme: 'old_masters',
+    items: [
+      sampleItem('met-435809', 0, 'Find the pear tree, then the man asleep under it.'),
+      sampleItem('met-437980', 1, 'Painted at Saint-Rémy in 1889, during his year at the asylum there.'),
+    ],
+  },
 ];
+
+export const PREVIEW_EXHIBITS: PreviewExhibit[] = PREVIEW_EXHIBIT_DETAIL.map((e) => ({
+  id: e.id,
+  title: e.title,
+  cover: work(e.items[0].work.id),
+  count: e.items.length,
+}));
 
 export const PREVIEW_COMMUNITY: CommunityTotals = { captures: 41, venues: 9 };
 
@@ -88,7 +189,14 @@ export function previewActivity(now: Date): ActivityItem[] {
   };
   return [
     cap('met-438817', 'mara.k', 1.2, 'Went for the Degas, stayed for the quiet room behind it.'),
-    { ...base, id: 'a-teo-ex', kind: 'exhibit', username: 'teo', happenedAt: daysAgo(now, 2), exhibitTitle: 'Gods and athletes' },
+    {
+      ...base,
+      id: 'a-teo-ex',
+      kind: 'exhibit',
+      username: 'teo',
+      happenedAt: daysAgo(now, 2),
+      exhibitTitle: 'Gods and athletes',
+    },
     cap('met-253370', 'teo', 2.4),
     cap('sample-met-washington-delaware', 'junebug', 3),
     { ...base, id: 'a-mara-streak', kind: 'streak', username: 'mara.k', happenedAt: daysAgo(now, 4), streakWeeks: 10 },

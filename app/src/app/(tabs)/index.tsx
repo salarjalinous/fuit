@@ -20,7 +20,7 @@ import { communityLine } from '@/lib/community/totals';
 import { readSocialTabVisible } from '@/lib/flags/social';
 import { distanceMeters } from '@/lib/geo/distance';
 import { formatDistance } from '@/lib/geo/format';
-import { workHref } from '@/lib/navigation';
+import { capturesHref, workHref } from '@/lib/navigation';
 import { useLogbook } from '@/lib/data/logbook';
 import { PREVIEW_COMMUNITY } from '@/lib/preview/data';
 import { useSocialData, useSocialGate } from '@/lib/social/api';
@@ -138,7 +138,7 @@ export default function HomeScreen() {
         ) : (
           <View style={styles.thumbs}>
             {captures.slice(0, 3).map((c) => (
-              <Link key={c.id} href={workHref(c.work.id)} asChild>
+              <Link key={c.id} href={capturesHref(c.id)} asChild>
                 <Pressable style={styles.thumb} accessibilityRole="link" accessibilityLabel={c.work.title}>
                   <Thumb uri={c.work.imageUrl} size="100%" />
                 </Pressable>

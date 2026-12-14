@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { useSession } from '@/lib/auth/session';
+import type { ExhibitTheme } from '@/lib/exhibits/themes';
 import { getSupabase } from '@/lib/supabase';
 import type { Sensitivity } from '@/lib/works/types';
 
@@ -34,6 +35,7 @@ export type ExhibitItem = {
     artist: string | null;
     dateText: string | null;
     imageUrl: string | null;
+    imageLicense?: string | null;
     sensitivity: Sensitivity;
     venueName: string;
   };
@@ -45,6 +47,7 @@ export type Exhibit = {
   intro: string | null;
   visibility: Visibility;
   shareToken: string | null;
+  theme: ExhibitTheme;
   items: ExhibitItem[];
 };
 
@@ -54,6 +57,7 @@ type WorkRow = {
   artist_display: string | null;
   date_display: string | null;
   image_url: string | null;
+  image_license?: string | null;
   sensitivity: Sensitivity;
 } | null;
 
@@ -70,11 +74,12 @@ type ExhibitRow = {
   intro: string | null;
   visibility: Visibility;
   share_token: string | null;
+  theme?: ExhibitTheme | null;
   exhibit_items: ItemRow[] | null;
 };
 
 const ITEM_SELECT =
-  'capture_id, position, note, captures(works(id, title, artist_display, date_display, image_url, sensitivity), venues(name))';
+  'capture_id, position, note, captures(works(id, title, artist_display, date_display, image_url, image_license, sensitivity), venues(name))';
 
 /** Items in display order. Items whose work is no longer public are dropped. */
 export function rowsToItems(rows: readonly ItemRow[]): ExhibitItem[] {
@@ -92,6 +97,7 @@ export function rowsToItems(rows: readonly ItemRow[]): ExhibitItem[] {
           artist: w.artist_display,
           dateText: w.date_display,
           imageUrl: w.image_url,
+          imageLicense: w.image_license ?? null,
           sensitivity: w.sensitivity,
           venueName: r.captures!.venues?.name ?? 'Venue not recorded',
         },
@@ -107,6 +113,7 @@ export function rowToExhibit(row: ExhibitRow): Exhibit {
     intro: row.intro,
     visibility: row.visibility,
     shareToken: row.share_token,
+    theme: row.theme ?? 'logbook',
     items: rowsToItems(row.exhibit_items ?? []),
   };
 }
@@ -175,7 +182,7 @@ export function useMyExhibits(): ExhibitSummary[] | undefined {
       (async () => {
         const { data, error } = await supabase
           .from('exhibits')
-          .select(`id, title, intro, visibility, share_token, exhibit_items(${ITEM_SELECT})`)
+          .select(`id, title, intro, visibility, share_token, theme, exhibit_items(${ITEM_SELECT})`)
           .order('updated_at', { ascending: false })
           .limit(100);
         if (alive && !error) setExhibits(((data ?? []) as unknown as ExhibitRow[]).map(rowToSummary));
@@ -191,24 +198,35 @@ export function useMyExhibits(): ExhibitSummary[] | undefined {
 export async function loadExhibit(id: string): Promise<Exhibit | null> {
   const { data, error } = await db()
     .from('exhibits')
-    .select(`id, title, intro, visibility, share_token, exhibit_items(${ITEM_SELECT})`)
+    .select(`id, title, intro, visibility, share_token, theme, exhibit_items(${ITEM_SELECT})`)
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
   return data ? rowToExhibit(data as unknown as ExhibitRow) : null;
 }
 
-export async function createExhibit(title: string): Promise<string> {
+/** Creates an exhibit, then hangs the picked captures in the order they were picked. */
+export async function createExhibit(
+  title: string,
+  opts: { intro?: string; theme?: ExhibitTheme; captureIds?: readonly string[] } = {},
+): Promise<string> {
   const clean = cleanTitle(title);
   if (!clean) throw new Error('Give the exhibit a title of up to 80 characters.');
-  const { data, error } = await db().from('exhibits').insert({ title: clean }).select('id').single();
+  const intro = opts.intro?.trim() ? opts.intro.trim().slice(0, EXHIBIT_INTRO_MAX) : null;
+  const { data, error } = await db()
+    .from('exhibits')
+    .insert({ title: clean, intro, theme: opts.theme ?? 'logbook' })
+    .select('id')
+    .single();
   if (error) throw error;
-  return (data as { id: string }).id;
+  const id = (data as { id: string }).id;
+  if (opts.captureIds?.length) await addItems(id, opts.captureIds, 0);
+  return id;
 }
 
 export async function updateExhibit(
   id: string,
-  patch: Partial<{ title: string; intro: string | null; visibility: Visibility }>,
+  patch: Partial<{ title: string; intro: string | null; visibility: Visibility; theme: ExhibitTheme }>,
 ): Promise<void> {
   const next: Record<string, unknown> = { ...patch };
   if (patch.title !== undefined) {

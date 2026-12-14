@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, Share, StyleSheet, Switch, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { ThemePicker } from '@/components/exhibits/theme-picker';
 import { Thumb } from '@/components/ui/art-image';
 import { TextButton } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
@@ -25,7 +26,7 @@ import {
   type Exhibit,
   type ExhibitItem,
 } from '@/lib/data/exhibits';
-import { addWorksHref, workHref } from '@/lib/navigation';
+import { addWorksHref, roomHref, workHref } from '@/lib/navigation';
 
 /**
  * Theatrum editor: title, intro, works in order with a note each, and the
@@ -98,6 +99,12 @@ export default function ExhibitScreen() {
           {error}
         </ThemedText>
       ) : null}
+
+      <TextButton label="View in the room" onPress={() => router.push(roomHref(exhibit.id))} testID="exhibit-view" />
+
+      <Section title="Room" testID="exhibit-room-picker">
+        <ThemePicker value={exhibit.theme} onChange={(theme) => run(() => updateExhibit(exhibit.id, { theme }))} />
+      </Section>
 
       <Section title={exhibit.items.length ? `Works · ${exhibit.items.length}` : 'Works'} testID="exhibit-works">
         {exhibit.items.length ? (

@@ -6,21 +6,20 @@ import { Thumb } from '@/components/ui/art-image';
 import { Icon } from '@/components/ui/icon';
 import { Spacing } from '@/constants/theme';
 import type { ExhibitSummary } from '@/lib/data/exhibits';
-import { exhibitHref } from '@/lib/navigation';
+import { roomHref } from '@/lib/navigation';
 
 const countLabel = (n: number) => (n === 1 ? '1 work' : `${n} works`);
 
-/** Exhibit rows plus a "New exhibit" row. Sample rows are not tappable. */
+/** Exhibit rows plus a "New exhibit" row. Every row opens the exhibit's room; samples open read-only. */
 export function ExhibitRows({ exhibits, sample }: { exhibits: readonly ExhibitSummary[]; sample: boolean }) {
   return (
     <View style={styles.rows}>
       {exhibits.map((e) => (
         <Pressable
           key={e.id}
-          disabled={sample}
-          accessibilityRole={sample ? undefined : 'link'}
+          accessibilityRole="link"
           testID={`exhibit-row-${e.id}`}
-          onPress={() => router.push(exhibitHref(e.id))}
+          onPress={() => router.push(roomHref(e.id))}
           style={styles.row}>
           <Thumb uri={e.coverUrl} size={56} />
           <View style={{ flex: 1 }}>

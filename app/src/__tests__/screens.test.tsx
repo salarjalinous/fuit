@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import CaptureScreen from '@/app/(tabs)/capture';
@@ -9,6 +9,8 @@ import SocialScreen from '@/app/(tabs)/social';
 import ExhibitScreen from '@/app/exhibit/[id]';
 import AddWorksScreen from '@/app/exhibit/add';
 import NewExhibitScreen from '@/app/exhibit/new';
+import ExhibitRoomScreen from '@/app/exhibit/room';
+import CapturesScreen from '@/app/captures';
 import AgeScreen from '@/app/friends/age';
 import FindFriendsScreen from '@/app/friends/find';
 import ConnectionsScreen from '@/app/friends/index';
@@ -27,6 +29,14 @@ jest.mock('@/components/works-map', () => ({ hasMapboxToken: false, WorksMap: ()
 jest.mock('@/lib/supabase', () => ({ getSupabase: () => null }));
 
 const auth: { session: unknown; profile: unknown } = { session: null, profile: null };
+jest.mock('@/components/capture/stamp', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    FuitHicStamp: ({ username, place }: { username: string | null; place: string }) => (
+      <Text>{`${username} fuit hic, ${place}`}</Text>
+    ),
+  };
+});
 jest.mock('@/lib/auth/session', () => ({ useSession: () => auth.session }));
 jest.mock('@/lib/auth/profile', () => ({ useProfile: () => ({ profile: auth.profile, reload: () => {} }) }));
 const queue = { count: 0 };
@@ -128,6 +138,8 @@ const routes = {
   'exhibit/new': NewExhibitScreen,
   'exhibit/[id]': ExhibitScreen,
   'exhibit/add': AddWorksScreen,
+  'exhibit/room': ExhibitRoomScreen,
+  captures: CapturesScreen,
   'friends/index': ConnectionsScreen,
   'friends/find': FindFriendsScreen,
   'friends/age': AgeScreen,
@@ -310,6 +322,7 @@ const exhibitFixture = {
   intro: 'Cypresses and wheat.',
   visibility: 'link',
   shareToken: 'a'.repeat(24),
+  theme: 'old_masters',
   items: [
     {
       captureId: 'c1',
@@ -344,8 +357,74 @@ it('adding works offers only verified captures not already hung', async () => {
   expect(screen.queryByTestId('pick-c4')).toBeNull();
 });
 
-it('a new exhibit starts with a title', async () => {
+it('a new exhibit takes a title, a description, a room and the works to hang', async () => {
+  data.captures = [
+    cap('c1', 'Cypresses', 'The Met Fifth Avenue', '1889'),
+    cap('c2', 'The Harvesters', 'The Met Fifth Avenue', '1565'),
+  ];
   await open('/exhibit/new');
   expect(screen.getByTestId('exhibit-title-input')).toBeTruthy();
+  expect(screen.getByTestId('exhibit-intro-input')).toBeTruthy();
   expect(screen.getByText(/private until you choose to share/)).toBeTruthy();
+  for (const t of ['logbook', 'dark_gallery', 'old_masters', 'modern', 'storefront']) {
+    expect(screen.getByTestId(`theme-${t}`)).toBeTruthy();
+  }
+  await fireEvent.press(screen.getByTestId('theme-storefront'));
+  expect(screen.getByTestId('theme-line')).toHaveTextContent(/one-room space downtown/);
+  await fireEvent.press(screen.getByTestId('new-pick-c2'));
+  await fireEvent.press(screen.getByTestId('new-pick-c1'));
+  expect(screen.getByTestId('new-pick-c2')).toHaveTextContent(/1/);
+  expect(screen.getByTestId('new-pick-c1')).toHaveTextContent(/2/);
+  expect(screen.getByTestId('exhibit-new-works')).toHaveTextContent(/2 chosen/);
+});
+
+it('the editor offers the room view and the room picker', async () => {
+  data.exhibit = exhibitFixture;
+  await open('/exhibit/e1');
+  expect(await screen.findByTestId('exhibit-view')).toBeTruthy();
+  expect(screen.getByTestId('theme-line')).toHaveTextContent(/gilt frames/);
+});
+
+it('the room opens on a title wall, then hangs each work with its label and credit', async () => {
+  data.exhibit = exhibitFixture;
+  await open('/exhibit/room?id=e1');
+  expect(await screen.findByText('Trees')).toBeTruthy();
+  expect(screen.getByText('Old masters room')).toBeTruthy();
+  expect(screen.getByTestId('room-counter')).toHaveTextContent(/2 works/);
+  expect(screen.getByTestId('room-label-c1')).toHaveTextContent(/Vincent van Gogh/);
+  expect(screen.getByTestId('room-label-c1')).toHaveTextContent(/Flames/);
+  expect(screen.getByTestId('room-label-c4')).toHaveTextContent(/human remains/);
+  expect(screen.getByTestId('room-edit')).toBeTruthy();
+});
+
+it('sample exhibits open read-only when signed out', async () => {
+  auth.session = null;
+  auth.profile = null;
+  await open('/capture');
+  await fireEvent.press(screen.getByTestId('exhibit-row-ex-water'));
+  expect(await screen.findByTestId('exhibit-room')).toBeTruthy();
+  expect(screen.getByText('Water and light')).toBeTruthy();
+  expect(screen.queryByTestId('room-edit')).toBeNull();
+});
+
+it('a capture opens a swipeable viewer starting at that capture', async () => {
+  data.captures = [
+    cap('c1', 'Cypresses', 'The Met Fifth Avenue', '1889'),
+    cap('c2', 'The Harvesters', 'The Met Fifth Avenue', '1565'),
+  ];
+  await open('/profile');
+  await fireEvent.press(screen.getByLabelText('The Harvesters'));
+  expect(await screen.findByTestId('captures-screen')).toBeTruthy();
+  // Opens on the capture that was tapped; its neighbours are a swipe away.
+  expect(screen.getByTestId('capture-page-c2')).toHaveTextContent(/The Harvesters/);
+  expect(screen.getByTestId('capture-page-c2')).toHaveTextContent(/fuit hic/);
+});
+
+it('Explore list rows open a quick view, not the full page', async () => {
+  await open('/explore');
+  const rows = await screen.findAllByTestId(/^explore-work-/);
+  await fireEvent.press(rows[0]);
+  expect(await screen.findByTestId('quick-view')).toBeTruthy();
+  expect(screen.getByTestId('quick-view-brief')).toHaveTextContent(/(Reported on view at|Outdoors at)/);
+  expect(screen.getByTestId('quick-view-open')).toBeTruthy();
 });
