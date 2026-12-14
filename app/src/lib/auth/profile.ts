@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
 import { getSupabase } from '@/lib/supabase';
@@ -7,6 +8,33 @@ import { normalizeUsername } from './username';
 
 export type Profile = { id: string; username: string | null; memberSince: string };
 
+// The last profile loaded, so the app still knows who is signed in without a
+// connection (offline captures need the username for the stamp). Public fields only.
+const CACHE_KEY = 'fuit.profile.v1';
+
+async function cachedProfile(userId: string): Promise<Profile | null> {
+  try {
+    const raw = await AsyncStorage.getItem(CACHE_KEY);
+    const p = raw ? (JSON.parse(raw) as Profile) : null;
+    return p && p.id === userId ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Loads the signed-in user's profile; on a network error, falls back to the cached copy for the same user. */
+export async function loadProfile(userId: string): Promise<Profile | null> {
+  const { data, error } = await getSupabase()!
+    .from('profiles')
+    .select('id, username, created_at')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) return cachedProfile(userId);
+  const p = data ? { id: data.id, username: data.username, memberSince: data.created_at } : null;
+  await (p ? AsyncStorage.setItem(CACHE_KEY, JSON.stringify(p)) : AsyncStorage.removeItem(CACHE_KEY)).catch(() => undefined);
+  return p;
+}
+
 /** The signed-in user's own profile. `undefined` while loading, null when signed out. */
 export function useProfile(): { profile: Profile | null | undefined; reload(): void } {
   const session = useSession();
@@ -15,15 +43,7 @@ export function useProfile(): { profile: Profile | null | undefined; reload(): v
   useEffect(() => {
     if (session === undefined) return;
     let alive = true;
-    const load = async (): Promise<Profile | null> => {
-      if (!session) return null;
-      const { data } = await getSupabase()!
-        .from('profiles')
-        .select('id, username, created_at')
-        .eq('id', session.user.id)
-        .maybeSingle();
-      return data ? { id: data.id, username: data.username, memberSince: data.created_at } : null;
-    };
+    const load = async (): Promise<Profile | null> => (session ? loadProfile(session.user.id) : null);
     load().then((p) => alive && setProfile(p));
     return () => {
       alive = false;
@@ -53,5 +73,6 @@ export async function deleteAccount(): Promise<void> {
   const supabase = getSupabase()!;
   const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
   if (error) throw new Error(error.message);
+  await AsyncStorage.removeItem(CACHE_KEY).catch(() => undefined);
   await supabase.auth.signOut();
 }
