@@ -267,7 +267,17 @@ interface Cert {
   extensions: Map<string, Uint8Array>;
 }
 
+/** Parses one certificate. Any malformed input is an AttestError (a 400), never a crash. */
 function parseCert(der: Uint8Array): Cert {
+  try {
+    return parseCertStrict(der);
+  } catch (e) {
+    if (e instanceof AttestError) throw e;
+    return fail('cert_bad');
+  }
+}
+
+function parseCertStrict(der: Uint8Array): Cert {
   const top = readTlv(der, 0);
   if (top.tag !== 0x30 || top.end !== der.length) fail('cert_bad');
   const [tbsT, algT, sigT, ...rest] = children(der, top);
@@ -407,7 +417,9 @@ export async function verifyAttestation(
   if (!challenge) fail('challenge_missing');
   if (attestationObject.length === 0 || attestationObject.length > MAX_ATTESTATION_BYTES) fail('attestation_size');
   const keyIdBytes = b64ToBytes(keyId);
-  if (keyIdBytes.length !== 32) fail('key_id_bad');
+  // One spelling per key (Apple's: standard base64 with padding). atob also accepts missing
+  // padding, url-safe letters and whitespace, which would let one key sit under several key_id rows.
+  if (keyIdBytes.length !== 32 || bytesToB64(keyIdBytes) !== keyId) fail('key_id_bad');
 
   const obj = decodeCbor(attestationObject) as { [k: string]: Cbor };
   if (!obj || typeof obj !== 'object' || Array.isArray(obj) || obj instanceof Uint8Array) fail('attestation_bad');

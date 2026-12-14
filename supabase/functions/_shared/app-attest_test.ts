@@ -246,3 +246,54 @@ Deno.test('attestation: rejects wrong format, missing chain and garbage', async 
   assertEquals(await code(verifyAttestation(cbor({ fmt: 'apple-appattest' }), 'c', 'AAAA', opts)), 'key_id_bad');
   assertEquals(await code(verifyAttestation(new Uint8Array([0xff]), 'c', kid, opts)), 'cbor_unsupported');
 });
+
+Deno.test('attestation: a key id has one spelling (no unpadded, url-safe or whitespace variants)', async () => {
+  const p = fx.production;
+  const att = b64ToBytes(p.attestation);
+  const ch = text(p.challengeBase64);
+  const variants = [
+    p.keyId.replace(/=+$/, ''),
+    p.keyId.replace(/\+/g, '-').replace(/\//g, '_'),
+    ` ${p.keyId}`,
+    `${p.keyId.slice(0, 10)}\n${p.keyId.slice(10)}`,
+  ];
+  for (const v of variants) assertEquals(await code(verifyAttestation(att, ch, v, opts)), 'key_id_bad');
+});
+
+Deno.test('attestation: a structurally broken certificate is an AttestError, not a crash', async () => {
+  // DER with an empty validity SEQUENCE and a well-formed EC key, so parsing reaches the dates.
+  const tlv = (tag: number, body: number[]) => [tag, body.length, ...body];
+  const alg = tlv(0x30, [0x06, 8, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02]);
+  const spki = tlv(0x30, [
+    ...tlv(0x30, [
+      0x06,
+      7,
+      0x2a,
+      0x86,
+      0x48,
+      0xce,
+      0x3d,
+      0x02,
+      0x01,
+      0x06,
+      8,
+      0x2a,
+      0x86,
+      0x48,
+      0xce,
+      0x3d,
+      0x03,
+      0x01,
+      0x07,
+    ]),
+    ...tlv(0x03, [0, 4, 1, 2]),
+  ]);
+  const tbs = tlv(0x30, [...tlv(0x02, [1]), ...alg, ...tlv(0x30, []), ...tlv(0x30, []), ...tlv(0x30, []), ...spki]);
+  const cert = new Uint8Array(tlv(0x30, [...tbs, ...alg, ...tlv(0x03, [0, 1])]));
+  const att = cbor({
+    fmt: 'apple-appattest',
+    attStmt: { x5c: [cert, cert], receipt: new Uint8Array(1) },
+    authData: new Uint8Array(60),
+  });
+  assertEquals(await code(verifyAttestation(att, 'c', fx.production.keyId, opts)), 'cert_bad');
+});
