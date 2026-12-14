@@ -1,4 +1,4 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { EBGaramond_400Regular } from '@expo-google-fonts/eb-garamond/400Regular';
 import { EBGaramond_400Regular_Italic } from '@expo-google-fonts/eb-garamond/400Regular_Italic';
 import { EBGaramond_500Medium } from '@expo-google-fonts/eb-garamond/500Medium';
@@ -11,7 +11,7 @@ import { PostHogProvider } from 'posthog-react-native';
 import { useEffect, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
-import AppTabs from '@/components/app-tabs';
+import { Colors } from '@/constants/theme';
 import { getAnalytics, POSTHOG_AUTOCAPTURE } from '@/lib/analytics';
 import { useScreenTracking } from '@/lib/analytics/use-screen-tracking';
 
@@ -30,6 +30,7 @@ function Analytics({ children }: { children: ReactNode }) {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const colors = Colors[colorScheme === 'dark' ? 'dark' : 'light'];
   const [fontsLoaded, fontError] = useFonts({
     EBGaramond_400Regular,
     EBGaramond_400Regular_Italic,
@@ -47,7 +48,21 @@ export default function RootLayout() {
   return (
     <Analytics>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <AppTabs />
+        {/*
+          Root stack: the five tabs, plus screens pushed above them. The capture
+          thread adds its camera and capture-result modals here.
+        */}
+        <Stack
+          screenOptions={{
+            headerShadowVisible: false,
+            headerTintColor: colors.accent,
+            headerStyle: { backgroundColor: colors.background },
+            headerTitleStyle: { color: colors.text },
+            contentStyle: { backgroundColor: colors.background },
+          }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="work/[id]" options={{ title: '', headerBackTitle: 'Back' }} />
+        </Stack>
       </ThemeProvider>
     </Analytics>
   );

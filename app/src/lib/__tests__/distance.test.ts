@@ -1,3 +1,4 @@
+import { formatDistanceFor } from '@/lib/geo/format';
 import { coarsen, distanceMeters, isValidLatLng } from '@/lib/geo/distance';
 
 describe('distanceMeters', () => {
@@ -37,5 +38,14 @@ describe('isValidLatLng', () => {
     expect(isValidLatLng({ latitude: 0, longitude: 181 })).toBe(false);
     expect(isValidLatLng({ latitude: NaN, longitude: 0 })).toBe(false);
     expect(isValidLatLng({ latitude: 40.7, longitude: -74 })).toBe(true);
+  });
+});
+
+describe('formatDistanceFor', () => {
+  it('uses miles in the US and kilometres elsewhere', () => {
+    expect(formatDistanceFor(1900, 'us')).toBe('1.2 mi');
+    expect(formatDistanceFor(60, 'us')).toBe('200 ft');
+    expect(formatDistanceFor(1900, 'metric')).toBe('1.9 km');
+    expect(formatDistanceFor(340, 'metric')).toBe('340 m');
   });
 });

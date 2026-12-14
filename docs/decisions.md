@@ -144,3 +144,9 @@ Format: decision, alternatives, why, reversibility. Newest first. "Proposed" ent
 - **Alternatives:** Modal-only image definition; GPU inference; embedding the catalog through the HTTP service; a pgvector-side embedding extension.
 - **Why:** The host is still a founder decision, so the image must not lock us in. ViT-B-32 on 2 CPUs is fast enough for one capture at a time. Embedding the catalog locally in the job avoids paying the service for batch work and keeps the service role key in Actions only.
 - **Reversibility:** Easy. Swapping the host is a deploy change; swapping the model means changing `MODEL_ID` and re-running the workflow.
+
+## 2026-12-13 Five-tab app shell: root stack, tab group, PostHog kill switch for Social
+- **Decision:** `app/src/app/_layout.tsx` is a root `Stack` (fonts, analytics, theme) holding the `(tabs)` group, pushed screens such as `work/[id]`, and the capture flow's full-screen modals (`camera`, `capture-result`, owned by the capture thread). Tabs live in `app/src/app/(tabs)/` with SF Symbol icons. The Social tab hides when the PostHog flag `hide-social-tab` is on, read through the existing analytics client, so no update is needed. Screens that need an account use `app/src/lib/preview/data.ts` and say "Sample until sign-in arrives" until auth and captures land.
+- **Alternatives:** Tabs at the root with the camera as a tab route (no modal over the tab bar); a Supabase config table for the flag; custom PNG tab icons now.
+- **Why:** Modals above the tab bar need a stack at the root. PostHog is already approved and in the app, so the flag adds no vendor. SF Symbols are native and thin; custom line-drawn icons can replace them later in one file without a native rebuild.
+- **Reversibility:** Easy. The flag is one module (`lib/flags/social.ts`); icons and preview data are isolated.

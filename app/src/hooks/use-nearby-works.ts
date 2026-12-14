@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { rememberWorks } from '@/lib/works/cache';
 import { discoverWorks, type DiscoverResult } from '@/lib/works/discover';
 import { getNearbyWorks } from '@/lib/works/repository';
 import type { LatLng } from '@/lib/works/types';
@@ -14,6 +15,7 @@ export function useNearbyWorks(center: LatLng) {
     discoverWorks({ latitude, longitude }, getNearbyWorks)
       .then((r) => {
         if (cancelled) return;
+        rememberWorks(r.works);
         setResult(r);
         setError(null);
       })
