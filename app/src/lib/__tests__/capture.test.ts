@@ -1,4 +1,4 @@
-import { rejectCopy, statusLine } from '@/lib/capture/copy';
+import { pointsLine, rejectCopy, statusLine } from '@/lib/capture/copy';
 import { flashFired } from '@/lib/capture/exif';
 import { pushBounded, summarizeMotion } from '@/lib/capture/motion';
 import { cleanNote, isEmptyNote } from '@/lib/capture/notes';
@@ -46,6 +46,20 @@ describe('copy', () => {
     expect(rejectCopy(['whatever']).title).toBe("That didn't count");
     expect(statusLine('verified', true)).toBe('Captured again.');
     expect(statusLine('pending', false)).toContain('confirm');
+  });
+  it('describes points as visit points, then the daily limit at a place', () => {
+    const v = { status: 'verified' as const, sensitive: false };
+    expect(pointsLine({ ...v, points: 20, place_scored: 1 })).toBe("+20 points for today's visit");
+    expect(pointsLine({ ...v, points: 5, place_scored: 3 })).toBe('+5 points, 3 of 5 here today');
+    expect(pointsLine({ ...v, points: 0, place_scored: 5 })).toBe(
+      "That's today's points here. Keep capturing for your exhibits.",
+    );
+    // A repeat today or a flash photo: nothing to say about points.
+    expect(pointsLine({ ...v, points: 0, place_scored: 2 })).toBe('');
+    // Pending and sensitive captures never show a points line; older servers omit place_scored.
+    expect(pointsLine({ status: 'pending', sensitive: false, points: 0, place_scored: 0 })).toBe('');
+    expect(pointsLine({ ...v, sensitive: true, points: 0, place_scored: 0 })).toBe('');
+    expect(pointsLine({ ...v, points: 30 })).toBe("+30 points for today's visit");
   });
   it('never uses em dashes', () => {
     const all = JSON.stringify([rejectCopy(['unrecognized']), rejectCopy(['not_here']), rejectCopy(['x'])]);

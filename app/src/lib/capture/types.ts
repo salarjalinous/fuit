@@ -22,6 +22,8 @@ export type VerifyResponse = {
   place: { venue_id: string | null; name: string } | null;
   captured_on: string;
   points: number;
+  /** Captures that have scored at this place today, this one included (at most 5). Missing from older servers. */
+  place_scored?: number;
   repeat: boolean;
   sensitive: boolean;
 };

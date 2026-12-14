@@ -73,9 +73,10 @@ function fakeDeps(over: Partial<World> = {}): { deps: Deps; world: World } {
         record_capture: [{
           capture_id: 'c1',
           captured_on: '2027-01-14',
-          points: 50,
+          points: 20,
           repeat: false,
           status: world.dbStatus ?? 'verified',
+          place_scored: 1,
         }],
       };
       return Promise.resolve(out[fn] as T);

@@ -74,14 +74,15 @@ begin
   assert not exists (select 1 from public.points_ledger where capture_id = unknown), 'points before review';
   assert public.late_match_fingerprints() = 0, 'late match ran twice on the same fingerprint';
 
-  -- A reviewer confirms: verified, corroborated, points as a first capture plus a new venue.
+  -- A reviewer confirms: verified, corroborated, and the visit points for that day.
   pts := public.confirm_capture(unknown);
-  assert pts = 50, format('confirm awarded %s points, expected 50', pts);
+  assert pts = 20, format('confirm awarded %s points, expected 20', pts);
   assert (select status from public.captures where id = unknown) = 'verified', 'confirm did not verify';
   assert (select status from public.review_queue where capture_id = unknown) = 'resolved', 'review not resolved';
   assert exists (select 1 from public.provenance_events where capture_id = unknown and kind = 'corroborate'
                  and confidence >= 0.8), 'no corroboration recorded';
-  assert (select sum(points) from public.points_ledger where capture_id = unknown) = 50, 'ledger does not match';
+  assert (select sum(points) from public.points_ledger where capture_id = unknown) = 20, 'ledger does not match';
+  assert (select rule from public.points_ledger where capture_id = unknown) = 'visit', 'late match did not earn the visit';
 
   -- Confirm only works once, and only on a pending capture with a work.
   begin

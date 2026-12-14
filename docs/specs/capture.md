@@ -101,7 +101,7 @@ All tables were approved in PRD section 7 on 2026-12-13. Column details below.
 
 `venues` gains `geofence_m int default 150` (catalog column, not user data). Capture photos go to the private Storage bucket `captures`, path `{user_id}/{capture_id}.jpg`. Rejected captures keep no photo.
 
-Points (written inside `record_capture`, one transaction): first verified capture of a work earns 10 x rarity (3x under 5 prior capturers, 2x under 25, else 1x), +20 for the first verified capture at a venue. Zero points for: pending (awarded on confirmation), sensitivity other than `none` (includes `needs_review`), flash, photo policy `prohibited`, repeats. Period and kind variety bonuses wait for period data in the catalog.
+Points (decided by Salar 2026-12-14: for the visit, not each work). Written by `award_visit_points()`, called from `record_capture` and `confirm_capture` in the same transaction. A place is a venue, or the work itself for an outdoor work with no venue; a visit is one place on one NYC day (`captured_on`). The first scoring capture of a visit earns 20 (`visit`), the next four 5 each (`visit_capture`), then nothing more there that day (at most 40); later captures still save and go into exhibits. A return visit on another day scores again. Zero points for: pending (awarded on confirmation), sensitivity other than `none` (includes `needs_review`), flash, photo policy `prohibited`, the same work again on the same day. These do not use up one of the five. Rarity no longer multiplies points; it moves to collections. The response carries `place_scored` (captures scored at that place today, at most 5) so the result screen can say when the day's points there are in. Rows written under the old per-work rules stay in the append-only ledger.
 
 ## 5a. Works not in the catalog (decided by Salar 2026-12-14)
 
@@ -133,7 +133,7 @@ Points (written inside `record_capture`, one transaction): first verified captur
 1. No client role can select from `capture_location`, `work_embeddings`, `provenance_events`, `review_queue`, `capture_sessions`, `device_attest_keys` (pgTAP-style tests).
 2. A user reads only their own captures and ledger rows, and cannot insert or update captures directly.
 3. `purge_capture_locations()` deletes rows past `purge_after` and leaves the capture with its venue.
-4. `record_capture` gives zero points for sensitive, needs_review, flash, prohibited, pending, and repeat captures (one test each), and correct rarity and venue bonus.
+4. `record_capture` gives zero points for sensitive, needs_review, flash, prohibited, pending, and same-day repeat captures (one test each), and visit points: 20, then 5 for up to four more, then none at that place that day, again on a later day (`supabase/tests/visit_points_test.sql`).
 5. `score.ts` unit tests cover each hard fail, each threshold boundary, and indoor mode.
 6. Candidate search never returns works that are not on view or outdoor, or at opted-out venues.
 7. The camera screen has no gallery path; flash is off; the uploaded JPEG has no EXIF (unit test on the strip helper).

@@ -12,7 +12,8 @@ const base: VerifyResponse = {
   work: { id: 'demo', title: 'Wheat Field with Cypresses', artist_display: 'Vincent van Gogh', date_display: '1889' },
   place: { venue_id: 'demo', name: 'The Met Fifth Avenue' },
   captured_on: '2027-01-14',
-  points: 50,
+  points: 20,
+  place_scored: 1,
   repeat: false,
   sensitive: false,
 };
