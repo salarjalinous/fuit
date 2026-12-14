@@ -8,12 +8,14 @@ import { ThemedText } from '@/components/themed-text';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { signInWithApple } from '@/lib/auth/apple';
+import { signInWithApple, type SignInResult } from '@/lib/auth/apple';
+import { signInWithGoogle } from '@/lib/auth/google';
 import { getSupabase } from '@/lib/supabase';
 
 /**
- * Sign in. Apple first; Google joins next (decided 2026-12-13: Apple and Google
- * only at launch). After sign-in, a new user picks a username for the stamp.
+ * Sign in with Apple (iPhone) or Google (iPhone and Android). Decided
+ * 2026-12-13 (Apple and Google only) and 2026-12-14 (Google on iPhone too).
+ * After sign-in, a new user picks a username for the stamp.
  */
 export default function SignInScreen() {
   const { next } = useLocalSearchParams<{ next?: string }>();
@@ -23,11 +25,11 @@ export default function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function apple() {
+  async function run(signIn: () => Promise<SignInResult>) {
     setError(null);
     setBusy(true);
     try {
-      if ((await signInWithApple()) === 'canceled') return;
+      if ((await signIn()) === 'canceled') return;
       const user = (await getSupabase()!.auth.getUser()).data.user;
       const { data } = await getSupabase()!.from('profiles').select('username').eq('id', user!.id).maybeSingle();
       if (!data?.username) router.replace({ pathname: '/choose-username', params: next ? { next } : {} });
@@ -59,11 +61,21 @@ export default function SignInScreen() {
             }
             cornerRadius={6}
             style={[styles.apple, busy && { opacity: 0.5 }]}
-            onPress={busy ? () => {} : apple}
+            onPress={busy ? () => {} : () => run(signInWithApple)}
           />
-        ) : (
-          <ThemedText themeColor="textSecondary">Sign-in on this device arrives with Google sign-in.</ThemedText>
-        )}
+        ) : null}
+        <Pressable
+          onPress={() => run(signInWithGoogle)}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel="Continue with Google"
+          style={({ pressed }) => [
+            styles.google,
+            { backgroundColor: theme.backgroundElement, opacity: busy ? 0.5 : pressed ? 0.8 : 1 },
+          ]}
+        >
+          <Text style={[styles.googleText, { color: theme.text }]}>Continue with Google</Text>
+        </Pressable>
         {error ? <ThemedText style={{ color: theme.accent }}>{error}</ThemedText> : null}
         <Pressable onPress={() => router.back()} accessibilityRole="button" style={styles.later}>
           <ThemedText type="link" themeColor="textSecondary">
@@ -82,5 +94,7 @@ const styles = StyleSheet.create({
   lede: { fontSize: 17, lineHeight: 25, maxWidth: 320 },
   bottom: { gap: Spacing.three, alignItems: 'stretch' },
   apple: { height: 50, width: '100%' },
+  google: { height: 50, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  googleText: { fontSize: 19, fontWeight: '500' },
   later: { alignSelf: 'center' },
 });

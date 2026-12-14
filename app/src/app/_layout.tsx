@@ -69,6 +69,7 @@ export default function RootLayout() {
           <Stack.Screen name="capture-result" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="sign-in" options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen name="choose-username" options={{ presentation: 'modal', headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="auth/callback" options={{ headerShown: false, animation: 'none' }} />
           <Stack.Screen name="account" options={{ title: 'Account', headerBackTitle: 'Back' }} />
           <Stack.Screen name="exhibit/new" options={{ title: 'New exhibit', headerBackTitle: 'Back' }} />
           <Stack.Screen name="exhibit/[id]" options={{ title: '', headerBackTitle: 'Back' }} />

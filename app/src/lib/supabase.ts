@@ -6,7 +6,7 @@ import { AppState, Platform } from 'react-native';
  * EXPO_PUBLIC_SUPABASE_ANON_KEY are set, otherwise null (the app then uses the
  * bundled sample catalog).
  *
- * Sessions (Sign in with Apple, Google later; decided 2026-12-13) persist on
+ * Sessions (Sign in with Apple and Google; decided 2026-12-13, Google on iPhone too 2026-12-14) persist on
  * device in encrypted storage (`lib/auth/secure-storage`). The publishable key
  * only grants what row-level security allows.
  */
@@ -33,6 +33,8 @@ export function getSupabase(): SupabaseClient | null {
             persistSession: storage !== undefined || Platform.OS === 'web',
             autoRefreshToken: true,
             detectSessionInUrl: false,
+            // Google sign-in returns a one-time code (PKCE), never tokens in the URL.
+            flowType: 'pkce',
           },
         })
       : null;
