@@ -51,22 +51,16 @@ jobs:
   db:
     name: Database (migrations + RLS tests)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgis/postgis:16-3.6
-        env:
-          POSTGRES_PASSWORD: postgres
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - uses: actions/checkout@v7
-      # The PostGIS image has no pgvector; Supabase ships both. 16-3.6 is on a Debian release the PGDG apt repo still serves.
-      - name: Install pgvector in the database container
-        run: docker exec ${{ job.services.postgres.id }} bash -c "apt-get update -qq && apt-get install -y -qq postgresql-16-pgvector"
+      # PostGIS image plus pgvector (Supabase ships both). Installed at build
+      # time so the server starts with matching libraries.
+      - name: Start Postgres with PostGIS and pgvector
+        run: |
+          printf 'FROM postgis/postgis:16-3.6\nRUN apt-get update -qq && apt-get install -y -qq postgresql-16-pgvector && rm -rf /var/lib/apt/lists/*\n' \
+            | docker build -q -t fuit-pg -
+          docker run -d --name pg -e POSTGRES_PASSWORD=postgres -p 5432:5432 fuit-pg
+          for i in $(seq 1 30); do docker exec pg pg_isready -U postgres -h localhost && break; sleep 2; done
       - run: scripts/test-db.sh
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
