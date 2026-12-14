@@ -71,3 +71,13 @@ jobs:
         with:
           name: embeddings
           path: services/embedder/embeddings.jsonl
+      # Works not in the catalog (decided 2026-12-14): captures we could not recognize at a venue
+      # kept a fingerprint. New embeddings may match them; matches go to review as pending.
+      - name: Late-match unrecognized captures
+        if: ${{ !inputs.dry_run }}
+        working-directory: .
+        run: |
+          moved=$(curl -sS --fail-with-body -X POST "$SUPABASE_URL/rest/v1/rpc/late_match_fingerprints" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H 'content-type: application/json' -d '{}')
+          echo "Captures moved to review: $moved"

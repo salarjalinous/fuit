@@ -160,7 +160,7 @@ export default function ProfileScreen() {
       {unverified.length ? (
         <Section
           title="Not verified"
-          note="No points until a capture is verified, and they stay out of your streak. Only you see these."
+          note="No points until verified, and they stay out of your streak. A capture we didn't recognize at a known venue can still verify if we add the work. Only you see these."
           testID="profile-unverified">
           <View style={styles.rows}>
             {unverified.map((c) => (

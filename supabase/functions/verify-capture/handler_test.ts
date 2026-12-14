@@ -174,6 +174,33 @@ Deno.test('rejected capture keeps no photo', async () => {
   assertEquals(recordArgs(world).p_photo_path, null);
 });
 
+Deno.test('an unrecognized capture at a venue keeps its fingerprint, not its photo', async () => {
+  const { deps, world } = fakeDeps({ sims: { [A]: 0.4, [B]: 0.3 } });
+  await handleVerify(request(), deps);
+  const saved = world.calls.filter(([fn]) => fn === 'save_capture_fingerprint');
+  assertEquals(saved.length, 1);
+  assertEquals(saved[0][1], { p_capture_id: 'c1', p_embedding: '[1,0]', p_model: 'm' });
+  assertEquals(world.uploads.length, 0);
+});
+
+Deno.test('no fingerprint for a match, a spoofed fix, or a failed save that would fail the capture', async () => {
+  const matched = fakeDeps();
+  await handleVerify(request(), matched.deps);
+  assertEquals(matched.world.calls.some(([fn]) => fn === 'save_capture_fingerprint'), false);
+
+  const spoofed = fakeDeps({ sims: { [A]: 0.4, [B]: 0.3 } });
+  await handleVerify(request({ fix: { lat: 40.7794, lng: -73.9632, accuracy_m: 5, mocked: true } }), spoofed.deps);
+  assertEquals(spoofed.world.calls.some(([fn]) => fn === 'save_capture_fingerprint'), false);
+
+  const failing = fakeDeps({ sims: { [A]: 0.4, [B]: 0.3 } });
+  const rpc = failing.deps.rpc.bind(failing.deps);
+  failing.deps.rpc = <T>(fn: string, args: Record<string, unknown>) =>
+    fn === 'save_capture_fingerprint' ? Promise.reject(new Error('db down')) : rpc<T>(fn, args);
+  const res = await handleVerify(request(), failing.deps);
+  assertEquals(res.status, 200);
+  assertEquals((await res.json()).reasons, ['unrecognized']);
+});
+
 Deno.test('mock location is rejected without calling the model', async () => {
   const { deps, world } = fakeDeps();
   const body =

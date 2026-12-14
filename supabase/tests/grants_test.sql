@@ -37,7 +37,7 @@ begin
   -- Service-only tables: no client privilege of any kind, on the table or any column.
   foreach t in array array['capture_location', 'capture_sessions', 'device_attest_keys', 'work_embeddings',
                            'provenance_events', 'review_queue', 'moderators', 'moderation_removals',
-                           'content_reports', 'moderation_actions'] loop
+                           'content_reports', 'moderation_actions', 'capture_fingerprints'] loop
     assert not has_table_privilege('anon', format('public.%I', t), 'select, insert, update, delete, truncate, references, trigger')
       and not has_table_privilege('authenticated', format('public.%I', t), 'select, insert, update, delete, truncate, references, trigger')
       and not has_any_column_privilege('anon', format('public.%I', t), 'select, insert, update, references')

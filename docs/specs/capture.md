@@ -97,10 +97,21 @@ All tables were approved in PRD section 7 on 2026-12-13. Column details below.
 | `review_queue` | `id`, `kind` (missing_work, challenge, pending_capture, sensitivity), `capture_id`, `work_id`, `payload`, `status` | None |
 | `capture_notes` | per `docs/specs/app-structure.md` section 10 | Own rows; insert only for own verified or pending captures |
 | `device_attest_keys` | `key_id` (base64 sha256 of the key), `user_id`, `public_key` (SubjectPublicKeyInfo DER, base64), `counter`, `created_at` | None |
+| `capture_fingerprints` | `capture_id`, `venue_id`, `model`, `embedding vector(512)`, `expires_at` (captured_at + 1 year), `matched_work_id`, `matched_similarity`, `matched_at` | None. See section 5a |
 
 `venues` gains `geofence_m int default 150` (catalog column, not user data). Capture photos go to the private Storage bucket `captures`, path `{user_id}/{capture_id}.jpg`. Rejected captures keep no photo.
 
 Points (written inside `record_capture`, one transaction): first verified capture of a work earns 10 x rarity (3x under 5 prior capturers, 2x under 25, else 1x), +20 for the first verified capture at a venue. Zero points for: pending (awarded on confirmation), sensitivity other than `none` (includes `needs_review`), flash, photo policy `prohibited`, repeats. Period and kind variety bonuses wait for period data in the catalog.
+
+## 5a. Works not in the catalog (decided by Salar 2026-12-14)
+
+- **Goal:** a capture of a real work we do not know yet can still count once the work is in the catalog, without storing photos of unknown places.
+- **User story:** I photograph a piece at a small gallery and Fuit says it doesn't recognize it. My profile lists it under "Not verified". Weeks later the gallery's works are added; my capture moves to "Not verified yet" with the work's title, a reviewer confirms it, and it becomes a verified capture with its points, dated the day I was there.
+- **Data:** `capture_fingerprints` keeps the CLIP embedding of a capture rejected for `unrecognized` alone at a known venue. Never the photo, never coordinates. Deleted a year after the capture if nothing matched, and with the capture or account.
+- **API (service role only):** `save_capture_fingerprint(capture_id, embedding, model)` from verify-capture; `late_match_fingerprints(min_similarity default 0.8)` at the end of the Embed catalog workflow, which moves matches to pending (`late_match`) and the review queue; `confirm_capture(capture_id)` from the SQL editor until there is a review screen, which verifies and awards points under the `record_capture` rules; `unrecognized_venues(min_people default 3, days default 90)` gives curators counts per venue.
+- **Edge cases:** only public works (`on_view`, `outdoor`) at venues that have not opted out can match; captures with no venue (outdoor, away from any known work) keep nothing; a fingerprint matches at most once; spoofed, replayed, rate-limited or no-photo-venue captures never keep one.
+- **Not in v1:** nothing users add goes on the map. Group corroboration of new works, and artists or owners claiming their own work with an ownership attestation (Kora), come after launch.
+- **Acceptance:** `supabase/tests/fingerprints_test.sql` and the verify-capture tests.
 
 ## 6. Edge cases
 
