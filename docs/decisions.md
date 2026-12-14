@@ -150,3 +150,9 @@ Format: decision, alternatives, why, reversibility. Newest first. "Proposed" ent
 - **Alternatives:** Tabs at the root with the camera as a tab route (no modal over the tab bar); a Supabase config table for the flag; custom PNG tab icons now.
 - **Why:** Modals above the tab bar need a stack at the root. PostHog is already approved and in the app, so the flag adds no vendor. SF Symbols are native and thin; custom line-drawn icons can replace them later in one file without a native rebuild.
 - **Reversibility:** Easy. The flag is one module (`lib/flags/social.ts`); icons and preview data are isolated.
+
+## 2026-12-14 Publish OTA updates from GitHub Actions on merge
+- **Decision:** `.github/workflows/ota-update.yml` runs `eas update --channel preview` on every push to main that touches `app/`, after the unit tests, using the `EXPO_TOKEN` repository secret. It skips cleanly while the secret is missing. It can also be run by hand.
+- **Alternatives:** Salar runs `eas update` from his Mac after each merge; EAS Workflows on expo.dev.
+- **Why:** Threads cannot reach expo.dev from their sandbox, and Salar should see merged work by reopening the app. Keeps CI in one place (GitHub).
+- **Reversibility:** Easy: delete the workflow or the secret. Production channel updates stay manual until launch.
