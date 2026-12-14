@@ -152,7 +152,7 @@ Known facts reflected above: precise location kept 30 days then venue only; phot
 
 | # | Flag | Recommendation |
 | --- | --- | --- |
-| F1 | **Mapbox telemetry is not turned off.** `@rnmapbox/maps` is used with `LocationPuck` and no telemetry call in `app/src`. Mapbox's mobile SDKs collect device location for their own telemetry unless disabled, and Mapbox requires apps to offer a telemetry opt-out. Apple holds us responsible for third-party SDK collection | Rank 1: disable Mapbox telemetry in code before the submission build (engineering task, small). Rank 2: keep it, declare the location Mapbox collects (types and purposes per Mapbox's App disclosure FAQ, not yet read), and add an in-app telemetry opt-out. Rank 1 keeps the label and privacy policy honest and simple |
+| F1 | **Resolved 2026-12-14: telemetry is now off** (`Mapbox.setTelemetryEnabled(false)` in `app/src/components/works-map.tsx`). Original finding: **Mapbox telemetry is not turned off.** `@rnmapbox/maps` is used with `LocationPuck` and no telemetry call in `app/src`. Mapbox's mobile SDKs collect device location for their own telemetry unless disabled, and Mapbox requires apps to offer a telemetry opt-out. Apple holds us responsible for third-party SDK collection | Rank 1: disable Mapbox telemetry in code before the submission build (engineering task, small). Rank 2: keep it, declare the location Mapbox collects (types and purposes per Mapbox's App disclosure FAQ, not yet read), and add an in-app telemetry opt-out. Rank 1 keeps the label and privacy policy honest and simple |
 | F2 | Coarse location from the map query: the rounded coordinate is sent in an RPC body. Our schema does not store it, but Supabase platform logs may record request metadata | Declare Coarse Location anyway (the venue history already requires it), so the label is right either way |
 | F3 | Device ID is a judgment call. App Attest key ids and PostHog install ids are per-install identifiers, not IDFA or IDFV | Declare it. Over-declaring a low-risk type costs little; under-declaring is a rejection or a policy problem |
 | F4 | Analytics opt-out: the PRD and privacy policy plan promise a settings toggle, and `profiles.analytics_opt_out` exists, but `account.tsx` has no toggle and nothing calls `setAnalyticsOptOut` | Add the toggle before submission, or remove the promise from the privacy policy |
@@ -268,8 +268,8 @@ Reference: [App Review Guidelines](https://developer.apple.com/app-store/review/
 
 ## Open questions for Salar
 
-1. **Mapbox telemetry (F1):** turn it off in code before the build (recommended), or keep it and declare it with an in-app opt-out?
+1. **Mapbox telemetry (F1):** resolved, turned off in code.
 2. **Review demo path:** approve option 1 (capture video plus a review-support account you run), and give the username, venue, and a phone number for the notes. Add that account to `TRUSTED_TESTER_IDS` (option 2)?
-3. **Settings gaps:** add an analytics opt-out toggle, privacy policy link and moderation contact to the Account screen before Dec 21 (recommended), or drop the opt-out promise from the privacy policy?
+3. **Settings gaps:** resolved in PR 31 (analytics opt-out, privacy and guidelines links, contact row on Account).
 4. **Age rating answers:** answer Yes to Social media and Shared location (recommended, expected 13+), and confirm museum nudity is rated None?
 5. **Store basics:** approve the name "Fuit: Find Real Art in NYC", Travel plus Education, and decide EU trader status (or launch outside the EU first).
