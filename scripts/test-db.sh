@@ -27,6 +27,12 @@ do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin bypassrls; end if;
 end $$;
 grant usage on schema public to anon, authenticated, service_role;
+-- Hosted Supabase grants every new table, function and sequence in public to the client
+-- roles by default. Do the same here, so a migration that forgets a revoke fails the tests
+-- instead of passing CI and shipping exposed.
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 
 -- Minimal stand-in for Supabase Auth: auth.users and auth.uid() reading the
 -- JWT subject the way Supabase does (request.jwt.claims).
