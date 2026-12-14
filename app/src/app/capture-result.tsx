@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FieldNoteSheet } from '@/components/capture/field-note-sheet';
 import { ResultView, type ResultState } from '@/components/capture/result-view';
@@ -13,6 +14,9 @@ import { takePendingCapture } from '@/lib/capture/handoff';
 import { type FieldNote, saveFieldNote } from '@/lib/capture/notes';
 import { enqueueCapture, flushCaptureQueue, sessionUserId, setQueuedNote } from '@/lib/capture/queue';
 import { getSupabase } from '@/lib/supabase';
+
+/** Long enough to watch the stamp land before the field note sheet slides over it. */
+export const STAMP_BEAT_MS = 1600;
 
 /**
  * Uploads the capture, shows the result and stamp, then offers a field note.
@@ -33,6 +37,14 @@ export default function CaptureResultScreen() {
     userId.current = profile?.id ?? null;
   }, [profile?.id]);
   const queued = useRef<Promise<string | null> | null>(null);
+  const insets = useSafeAreaInsets();
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (noteTimer.current) clearTimeout(noteTimer.current);
+    },
+    [],
+  );
 
   const run = useCallback(async (): Promise<ResultState> => {
     if (!pending) return { kind: 'error', message: 'No photo to check. Open the camera again.', offline: false };
@@ -64,7 +76,11 @@ export default function CaptureResultScreen() {
 
   const apply = useCallback((next: ResultState) => {
     setState(next);
-    if ((next.kind === 'done' && next.result.status !== 'rejected') || next.kind === 'queued') setNoteOpen(true);
+    // A queued capture has no stamp yet, so the note can open at once; a stamp gets its moment first.
+    if (next.kind === 'queued') setNoteOpen(true);
+    else if (next.kind === 'done' && next.result.status !== 'rejected') {
+      noteTimer.current = setTimeout(() => setNoteOpen(true), STAMP_BEAT_MS);
+    }
   }, []);
 
   useEffect(() => {
@@ -126,9 +142,13 @@ export default function CaptureResultScreen() {
         onNote={canNote && !noteOpen ? () => setNoteOpen(true) : undefined}
       />
       {showNote ? (
-        <View style={styles.sheet}>
+        // Keeps the note above the keyboard; the sheet scrolls if the phone is short.
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={[styles.sheet, { paddingTop: insets.top + 8 }]}
+          pointerEvents="box-none">
           <FieldNoteSheet sensitive={sensitive} saving={saving} onSave={save} onSkip={() => setNoteOpen(false)} />
-        </View>
+        </KeyboardAvoidingView>
       ) : null}
     </View>
   );
@@ -136,5 +156,5 @@ export default function CaptureResultScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  sheet: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'flex-end' },
 });

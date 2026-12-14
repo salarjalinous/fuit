@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import CaptureResultScreen from '@/app/capture-result';
+import CaptureResultScreen, { STAMP_BEAT_MS } from '@/app/capture-result';
 import { CaptureError, submitCapture } from '@/lib/capture/client';
 import { enqueueCapture, flushCaptureQueue, setQueuedNote } from '@/lib/capture/queue';
 
@@ -9,7 +9,10 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({}),
 }));
 // The stamp animates with Reanimated, which has no native runtime in Jest.
-jest.mock('@/components/capture/stamp', () => ({ FuitHicStamp: () => null }));
+jest.mock('@/components/capture/stamp', () => ({
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  FuitHicStamp: () => require('react').createElement(require('react-native').View, { testID: 'fuit-hic-stamp' }),
+}));
 jest.mock('@/lib/supabase', () => ({ getSupabase: () => null }));
 jest.mock('@/lib/analytics', () => ({ getAnalytics: () => null, track: jest.fn() }));
 jest.mock('@/lib/auth/profile', () => ({
@@ -26,6 +29,10 @@ const mockCapture = {
     flash_fired: false,
   },
 };
+jest.mock('react-native-safe-area-context', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('react-native-safe-area-context/jest/mock').default,
+);
 jest.mock('@/lib/capture/handoff', () => ({ takePendingCapture: () => mockCapture }));
 jest.mock('@/lib/capture/client', () => ({ ...jest.requireActual('@/lib/capture/client'), submitCapture: jest.fn() }));
 jest.mock('@/lib/capture/queue', () => ({
@@ -91,4 +98,31 @@ it('sends waiting captures after one goes through', async () => {
   await open();
   expect(flushCaptureQueue).toHaveBeenCalledTimes(1);
   expect(enqueue).not.toHaveBeenCalled();
+});
+
+it('lets the stamp land before the field note slides over it', async () => {
+  jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+  try {
+    submit.mockResolvedValueOnce({
+      capture_id: 'c2',
+      status: 'pending',
+      score: 0.6,
+      reasons: ['image_partial'],
+      work: null,
+      place: { venue_id: 'v1', name: 'The Met Fifth Avenue' },
+      captured_on: '2027-01-14',
+      points: 0,
+      repeat: false,
+      sensitive: false,
+    });
+    await open();
+    expect(screen.getByTestId('fuit-hic-stamp')).toBeTruthy();
+    expect(screen.queryByTestId('field-note-sheet')).toBeNull();
+    await act(async () => {
+      jest.advanceTimersByTime(STAMP_BEAT_MS);
+    });
+    expect(screen.getByTestId('field-note-sheet')).toBeTruthy();
+  } finally {
+    jest.useRealTimers();
+  }
 });
