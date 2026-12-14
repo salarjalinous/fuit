@@ -187,6 +187,12 @@ Format: decision, alternatives, why, reversibility. Newest first. "Proposed" ent
 - **Why:** Files are the natural home for a 1024 px JPEG, the module is already installed, and one JSON per item keeps writes atomic enough without a database. 24 h matches the capture spec and bounds how long a precise fix sits on the phone.
 - **Reversibility:** Easy. The queue is one module with no server changes; deleting the directory removes every trace. Open: the document directory is included in iCloud and device backups, so a backup taken while an item waits can hold its photo and fix; excluding the folder from backup needs a native flag the installed API does not expose.
 
+## 2026-12-14 Google sign-in through Supabase OAuth in the browser sheet (decided by Salar: Google on iPhone too)
+- **Decision:** Google sign-in on iPhone and Android uses `supabase.auth.signInWithOAuth` with PKCE (`flowType: 'pkce'`), opened in `expo-web-browser`'s auth session (ASWebAuthenticationSession on iOS, Custom Tabs on Android), redirecting to `fuit://auth/callback`; the app swaps the one-time code with `exchangeCodeForSession`. One Google OAuth client (Web application) lives in the Supabase Google provider. Email sign-in is turned off in Supabase.
+- **Alternatives:** Native `@react-native-google-signin` with `signInWithIdToken` (the free version cannot pass a nonce on iOS, so Supabase rejects the token unless nonce checks are skipped; the paid Universal edition adds cost and a native module); keeping Google for Android only (Salar chose both).
+- **Why:** No native module, no new cost, works in the current build without App Store changes, and the PKCE code is useless to anyone who intercepts the redirect. Apple guideline 4.8 stays satisfied because Sign in with Apple is offered next to Google.
+- **Reversibility:** Easy. Swapping to the native SDK later only replaces `lib/auth/google.ts`; accounts are keyed by the Google identity in Supabase either way.
+
 ## 2026-12-14 Social age check uses Apple's Declared Age Range, with the plain question as fallback
 - **Decision:** On iOS 26 and later the Social age gate asks Apple's Declared Age Range through Expo's own `expo-age-range` (thresholds 13 and 18). Only a declared lower bound of 18 or more sets `18_plus`. On older iOS, Android, web, or when the user declines, the app asks "Are you 18 or older?" instead. The band still goes through `set_age_band`, which can only lower it.
 - **Alternatives:** The plain question only; community Nitro modules for the same API.
