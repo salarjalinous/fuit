@@ -132,7 +132,9 @@ export default function ExhibitScreen() {
           <Switch
             value={exhibit.visibility === 'link'}
             onValueChange={(on) => run(() => updateExhibit(exhibit.id, { visibility: on ? 'link' : 'private' }))}
-            trackColor={{ true: theme.accent }}
+            trackColor={{ true: theme.accent, false: theme.drawing }}
+            thumbColor={theme.background}
+            ios_backgroundColor={theme.drawing}
             accessibilityLabel="Share by link"
             testID="exhibit-share-switch"
           />
