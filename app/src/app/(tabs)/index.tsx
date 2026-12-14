@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -15,18 +15,19 @@ import { useMapCenter } from '@/hooks/use-map-center';
 import { useNearbyWorks } from '@/hooks/use-nearby-works';
 import { FALLBACK_BRIEF } from '@/lib/brief/fallback';
 import { pickBrief } from '@/lib/brief/eligibility';
+import { useTodaysBrief } from '@/lib/brief/todays-brief';
 import { communityLine } from '@/lib/community/totals';
 import { readSocialTabVisible } from '@/lib/flags/social';
 import { distanceMeters } from '@/lib/geo/distance';
 import { formatDistance } from '@/lib/geo/format';
 import { workHref } from '@/lib/navigation';
-import { PREVIEW_COMMUNITY, previewActivity, previewCaptures } from '@/lib/preview/data';
+import { useLogbook } from '@/lib/data/logbook';
+import { PREVIEW_COMMUNITY, previewActivity } from '@/lib/preview/data';
 import { activityDay, visibleActivity } from '@/lib/social/activity';
 import { localDate, todayTitle } from '@/lib/dates';
 import { streakLine, weekMarks } from '@/lib/streak/weekly';
 
 const SAMPLE = 'Sample data for now';
-
 
 /**
  * Home (spec section 3): today's brief, then streak, near you, community, and
@@ -35,14 +36,24 @@ const SAMPLE = 'Sample data for now';
  */
 export default function HomeScreen() {
   const now = useMemo(() => new Date(), []);
-  const brief = pickBrief([FALLBACK_BRIEF], localDate(now)) ?? FALLBACK_BRIEF;
+  const today = localDate(now);
+  const curated = useTodaysBrief(today);
+  const brief = pickBrief(curated ? [curated, FALLBACK_BRIEF] : [FALLBACK_BRIEF], today) ?? FALLBACK_BRIEF;
   const location = useMapCenter({ ask: false });
   const { works } = useNearbyWorks(location.center);
   const located = location.origin === 'device';
 
-  const captures = useMemo(() => previewCaptures(now), [now]);
+  const logbook = useLogbook(now);
+  const sampleNote = logbook.mode === 'sample' ? SAMPLE : undefined;
+  const captures = logbook.captures;
   const dates = captures.map((c) => c.capturedAt);
-  const friends = useMemo(() => visibleActivity(previewActivity(now), now).filter((a) => a.kind === 'capture').slice(0, 3), [now]);
+  const friends = useMemo(
+    () =>
+      visibleActivity(previewActivity(now), now)
+        .filter((a) => a.kind === 'capture')
+        .slice(0, 3),
+    [now],
+  );
   const community = communityLine(PREVIEW_COMMUNITY);
   const socialVisible = readSocialTabVisible();
 
@@ -53,7 +64,7 @@ export default function HomeScreen() {
     <Screen title={todayTitle(now)} testID="home-screen">
       <DailyBriefCard brief={brief} distance={briefDistance} />
 
-      <Section title="Streak" note={SAMPLE} testID="home-streak">
+      <Section title="Streak" note={sampleNote} testID="home-streak">
         <ThemedText type="default" style={styles.streakLine}>
           {streakLine(dates, now)}
         </ThemedText>
@@ -87,7 +98,11 @@ export default function HomeScreen() {
       </Section>
 
       {community || friends.length ? (
-        <Section title="From the community" seeAll={socialVisible ? '/social' : undefined} note={SAMPLE} testID="home-community">
+        <Section
+          title="From the community"
+          seeAll={socialVisible ? '/social' : undefined}
+          note={SAMPLE}
+          testID="home-community">
           {community ? <ThemedText type="default">{community}</ThemedText> : null}
           {socialVisible && friends.length ? (
             <View style={[styles.rows, { marginTop: Spacing.three }]}>
@@ -105,16 +120,29 @@ export default function HomeScreen() {
         </Section>
       ) : null}
 
-      <Section title="Your recent captures" seeAll="/profile" note={SAMPLE} testID="home-recent">
-        <View style={styles.thumbs}>
-          {captures.slice(0, 3).map((c) => (
-            <Link key={c.work.id} href={workHref(c.work.id)} asChild>
-              <Pressable style={styles.thumb} accessibilityRole="link" accessibilityLabel={c.work.title}>
-                <Thumb uri={c.work.imageUrl} size="100%" />
-              </Pressable>
-            </Link>
-          ))}
-        </View>
+      <Section
+        title="Your recent captures"
+        seeAll={captures.length ? '/profile' : undefined}
+        note={sampleNote}
+        testID="home-recent">
+        {logbook.mode === 'mine' && !captures.length ? (
+          <View style={styles.locate} testID="home-recent-empty">
+            <ThemedText type="default">
+              Your captures will collect here, each one stamped with the day and place.
+            </ThemedText>
+            <TextButton label="Find something to capture" onPress={() => router.navigate('/capture')} />
+          </View>
+        ) : (
+          <View style={styles.thumbs}>
+            {captures.slice(0, 3).map((c) => (
+              <Link key={c.id} href={workHref(c.work.id)} asChild>
+                <Pressable style={styles.thumb} accessibilityRole="link" accessibilityLabel={c.work.title}>
+                  <Thumb uri={c.work.imageUrl} size="100%" />
+                </Pressable>
+              </Link>
+            ))}
+          </View>
+        )}
       </Section>
     </Screen>
   );

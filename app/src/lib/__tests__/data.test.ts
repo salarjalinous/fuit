@@ -1,0 +1,186 @@
+import { rowToBrief } from '@/lib/brief/todays-brief';
+import { briefProblems } from '@/lib/brief/eligibility';
+import { cleanTitle, exhibitShareUrl, moveItem, nextPosition, rowsToItems, rowToSummary } from '@/lib/data/exhibits';
+import { totalPoints, venueCounts } from '@/lib/data/logbook';
+import { rowsToCaptures, toTaste } from '@/lib/data/my-captures';
+import { yearFromDate } from '@/lib/data/year';
+
+const work = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  title: `Work ${id}`,
+  artist_display: 'Artist',
+  date_display: '1889',
+  object_kind: 'painting' as const,
+  image_url: `https://images.metmuseum.org/${id}.jpg`,
+  image_license: 'CC0',
+  sensitivity: 'none' as const,
+  ...over,
+});
+
+describe('yearFromDate', () => {
+  it.each([
+    ['1889', 1889],
+    ['ca. 1662', 1662],
+    ['ca. 590–580 BCE', -590],
+    ['completed by 10 CE', 10],
+    ['19th century', 1850],
+    ['2nd century B.C.', -150],
+    ['undated', null],
+    [null, null],
+  ])('%s -> %s', (text, year) => expect(yearFromDate(text)).toBe(year));
+});
+
+describe('rowsToCaptures', () => {
+  const rows = [
+    {
+      id: 'c1',
+      captured_on: '2026-12-10',
+      works: work('w1'),
+      venues: { name: 'The Met Fifth Avenue' },
+      capture_notes: [{ reaction: 'moved' as const }],
+    },
+    { id: 'c2', captured_on: '2026-12-11', works: null, venues: null, capture_notes: null },
+    {
+      id: 'c3',
+      captured_on: '2026-12-12',
+      works: work('w3'),
+      venues: null,
+      capture_notes: { reaction: 'glad' as const },
+    },
+  ];
+  const caps = rowsToCaptures(
+    rows,
+    new Map([
+      ['c1', 40],
+      ['c3', 10],
+    ]),
+  );
+
+  it('drops captures whose work is no longer public', () => {
+    expect(caps.map((c) => c.id)).toEqual(['c1', 'c3']);
+  });
+  it('reads the venue day as a local date and sums points from the ledger', () => {
+    expect(caps[0].capturedOn.getDate()).toBe(10);
+    expect(caps[0].points).toBe(40);
+    expect(totalPoints(caps.map((c) => ({ ...c, capturedAt: c.capturedOn, work: { ...c.work } })))).toBe(50);
+  });
+  it('takes the field note reaction from either embed shape', () => {
+    expect(caps.map((c) => c.reaction)).toEqual(['moved', 'glad']);
+  });
+  it('never invents a venue', () => {
+    expect(caps[1].work.venueName).toBe('Venue not recorded');
+  });
+  it('feeds Your eye with years and venues', () => {
+    expect(toTaste(caps)[0]).toMatchObject({ year: 1889, venueName: 'The Met Fifth Avenue', reaction: 'moved' });
+  });
+});
+
+describe('venueCounts', () => {
+  it('counts by venue, most visited first', () => {
+    const c = (venueName: string) => ({
+      id: venueName,
+      capturedAt: new Date(),
+      points: 0,
+      work: { id: 'x', title: 'x', imageUrl: null, venueName },
+    });
+    expect(venueCounts([c('Central Park'), c('The Met'), c('The Met')])).toEqual([
+      { venueName: 'The Met', count: 2 },
+      { venueName: 'Central Park', count: 1 },
+    ]);
+  });
+});
+
+describe('exhibits', () => {
+  const items = [
+    { captureId: 'a', position: 0 },
+    { captureId: 'b', position: 1 },
+    { captureId: 'c', position: 2 },
+  ];
+
+  it('moves an item up or down and rewrites only changed positions', () => {
+    expect(moveItem(items, 1, -1)).toEqual([
+      { captureId: 'b', position: 0 },
+      { captureId: 'a', position: 1 },
+    ]);
+    expect(moveItem(items, 2, 1)).toEqual([]);
+    expect(moveItem(items, 0, -1)).toEqual([]);
+  });
+
+  it('closes gaps when positions were sparse', () => {
+    const sparse = [
+      { captureId: 'a', position: 0 },
+      { captureId: 'b', position: 5 },
+    ];
+    expect(moveItem(sparse, 0, 1)).toEqual([
+      { captureId: 'b', position: 0 },
+      { captureId: 'a', position: 1 },
+    ]);
+  });
+
+  it('appends after the last position', () => {
+    expect(nextPosition([])).toBe(0);
+    expect(nextPosition([{ position: 0 }, { position: 4 }])).toBe(5);
+  });
+
+  it('cleans titles and rejects blank or long ones', () => {
+    expect(cleanTitle('  Water   and light ')).toBe('Water and light');
+    expect(cleanTitle('   ')).toBeNull();
+    expect(cleanTitle('x'.repeat(81))).toBeNull();
+  });
+
+  it('orders items, drops works that went off view, and picks a cover', () => {
+    const rows = [
+      { capture_id: 'b', position: 1, note: null, captures: { works: work('w2'), venues: { name: 'The Met' } } },
+      {
+        capture_id: 'a',
+        position: 0,
+        note: 'First',
+        captures: { works: work('w1', { image_url: null }), venues: null },
+      },
+      { capture_id: 'gone', position: 2, note: null, captures: { works: null, venues: null } },
+    ];
+    expect(rowsToItems(rows).map((i) => i.captureId)).toEqual(['a', 'b']);
+    const summary = rowToSummary({
+      id: 'e',
+      title: 'T',
+      intro: null,
+      visibility: 'private',
+      share_token: null,
+      exhibit_items: rows,
+    });
+    expect(summary).toMatchObject({ count: 2, coverUrl: 'https://images.metmuseum.org/w2.jpg' });
+  });
+
+  it('builds the unlisted share URL from the token only', () => {
+    expect(exhibitShareUrl('abc')).toBe('https://fuit.app/e/abc');
+  });
+});
+
+describe('todays_brief rows', () => {
+  it('maps to an eligible brief with evidence fields', () => {
+    const brief = rowToBrief({
+      publish_on: '2027-01-14',
+      kind: 'fact',
+      body: 'A fact.',
+      attribution: 'The Met',
+      source_citation: 'Met catalogue entry',
+      source_url: null,
+      work_id: 'w1',
+      work_title: 'Cypresses',
+      artist_display: 'Vincent van Gogh',
+      date_display: '1889',
+      object_kind: 'painting',
+      display_status: 'on_view',
+      copyright_status: 'public_domain',
+      image_url: 'https://images.metmuseum.org/x.jpg',
+      image_license: 'CC0',
+      work_source_name: 'The Met Open Access',
+      work_source_url: null,
+      venue_name: 'The Met Fifth Avenue',
+      latitude: 40.78,
+      longitude: -73.96,
+    });
+    expect(briefProblems(brief)).toEqual([]);
+    expect(brief.work.location).toEqual({ latitude: 40.78, longitude: -73.96 });
+  });
+});

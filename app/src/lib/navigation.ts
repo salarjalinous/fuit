@@ -12,3 +12,6 @@ export function openCamera(workId?: string): void {
 }
 
 export const workHref = (id: string): Href => ({ pathname: '/work/[id]', params: { id } });
+
+export const exhibitHref = (id: string): Href => ({ pathname: '/exhibit/[id]', params: { id } });
+export const addWorksHref = (id: string): Href => ({ pathname: '/exhibit/add', params: { id } });

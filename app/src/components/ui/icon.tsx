@@ -8,6 +8,10 @@ const FALLBACK: Partial<Record<string, string>> = {
   ellipsis: '…',
   gearshape: '⚙︎',
   plus: '+',
+  'chevron.up': '↑',
+  'chevron.down': '↓',
+  xmark: '×',
+  checkmark: '✓',
 };
 
 /** Thin SF Symbol in a theme color, with a plain text fallback off iOS. */

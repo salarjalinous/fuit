@@ -9,7 +9,8 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "met:fetch": "node src/met/fetch.ts",
-    "load": "node src/load.ts"
+    "load": "node src/load.ts",
+    "briefs:load": "node src/load-briefs.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0"
