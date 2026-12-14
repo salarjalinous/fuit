@@ -100,6 +100,13 @@ export function parseSignals(raw: unknown): Signals | string {
   return s;
 }
 
+/** Seconds from the GPS fix to the shutter, or null when the fix carries no parseable time. */
+export function fixAgeSeconds(fixAt: unknown, shutterAt: Date): number | null {
+  if (typeof fixAt !== 'string') return null;
+  const t = Date.parse(fixAt);
+  return Number.isNaN(t) ? null : (shutterAt.getTime() - t) / 1000;
+}
+
 /** Parses the `app_attest` form field: null when absent, 'malformed' when present but unusable. */
 export function parseAppAttest(raw: unknown): AppAttestField | 'malformed' | null {
   if (raw == null || raw === '') return null;
@@ -281,6 +288,7 @@ export async function handleVerify(req: Request, deps: Deps): Promise<Response> 
     globalBest,
     shutterInSession,
     trustedTester: deps.isTrustedTester(user.id),
+    fixAgeS: fixAgeSeconds(signals.fix.at, shutterAt),
   });
   if (embedderDown && !result.reasons.some((r) => HARD_FAILS.has(r))) {
     // Not the user's fault: keep it pending and re-score later. The aimed-at

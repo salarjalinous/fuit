@@ -69,13 +69,25 @@ export async function saveUsername(userId: string, name: string): Promise<'ok' |
   throw new Error(error.message);
 }
 
-/** Deletes the account, captures, photos, and notes, then signs out. */
-export async function deleteAccount(): Promise<void> {
-  const supabase = getSupabase()!;
-  const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
-  if (error) throw new Error(error.message);
-  // Photos still waiting to upload belong to the deleted account: remove them from the phone.
+/**
+ * Removes what the account keeps on this phone: captures still waiting to
+ * upload (photos and precise fixes) and the cached profile. The next person to
+ * use the phone starts clean.
+ */
+async function clearLocalAccountData(): Promise<void> {
   await clearCaptureQueue().catch(() => undefined);
   await AsyncStorage.removeItem(CACHE_KEY).catch(() => undefined);
-  await supabase.auth.signOut();
+}
+
+/** Signs out and clears this phone's copy of the account. The account screen warns first if captures are waiting. */
+export async function signOut(): Promise<void> {
+  await clearLocalAccountData();
+  await getSupabase()?.auth.signOut();
+}
+
+/** Deletes the account, captures, photos, and notes, then signs out. */
+export async function deleteAccount(): Promise<void> {
+  const { error } = await getSupabase()!.functions.invoke('delete-account', { method: 'POST' });
+  if (error) throw new Error(error.message);
+  await signOut();
 }

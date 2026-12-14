@@ -3,7 +3,7 @@ import { assert, assertEquals } from '@std/assert';
 import { sha256Hex, stripJpegMetadata } from '../_shared/jpeg.ts';
 import { fixtureJpeg } from '../_shared/jpeg_test.ts';
 import v from '../_shared/testdata/capture-attest-vectors.json' with { type: 'json' };
-import { type Deps, handleVerify, type Signals } from './handler.ts';
+import { type Deps, fixAgeSeconds, handleVerify, type Signals } from './handler.ts';
 
 const A = '00000000-0000-4000-8000-0000000000aa';
 const B = '00000000-0000-4000-8000-0000000000bb';
@@ -116,7 +116,13 @@ function request(
     JSON.stringify({
       session_id: '00000000-0000-4000-8000-000000000001',
       shutter_at: new Date(NOW.getTime() - 4000).toISOString(),
-      fix: { lat: 40.7794, lng: -73.9632, accuracy_m: 12, mocked: false },
+      fix: {
+        lat: 40.7794,
+        lng: -73.9632,
+        accuracy_m: 12,
+        at: new Date(NOW.getTime() - 6000).toISOString(),
+        mocked: false,
+      },
       motion: { samples: 40, accel_std: 0.03, gyro_rms: 0.04 },
       flash_fired: false,
       ...signals,
@@ -335,4 +341,25 @@ Deno.test('app attest: clientData matches the vectors the app is tested against'
   const req = new Request('http://x', { method: 'POST', body: form, headers: { authorization: 'Bearer t' } });
   assertEquals((await handleVerify(req, deps)).status, 200);
   assertEquals(clientData, v.clientData);
+});
+
+Deno.test('a fix taken long before the shutter is pending at best', async () => {
+  const { deps, world } = fakeDeps();
+  const at = new Date(NOW.getTime() - 30 * 60_000).toISOString();
+  const res = await handleVerify(
+    request({ fix: { lat: 40.7794, lng: -73.9632, accuracy_m: 12, at, mocked: false } }),
+    deps,
+  );
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.status, 'pending');
+  assert(body.reasons.includes('stale_fix'));
+  assertEquals(recordArgs(world).p_status, 'pending');
+});
+
+Deno.test('fixAgeSeconds reads the fix time against the shutter', () => {
+  const shutter = new Date('2026-12-14T12:00:00Z');
+  assertEquals(fixAgeSeconds('2026-12-14T11:59:30Z', shutter), 30);
+  assertEquals(fixAgeSeconds(undefined, shutter), null);
+  assertEquals(fixAgeSeconds('not a time', shutter), null);
 });

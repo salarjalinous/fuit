@@ -24,7 +24,7 @@ begin
       and has_function_privilege('authenticated', p.oid, 'execute');
   assert got = 'accept_terms,block_user,end_follow,find_user,friends_activity,my_connections,'
     'report_content,report_user,request_follow,respond_follow,set_age_band,shared_exhibit,'
-    'text_is_allowed,unblock_user,username_available',
+    'unblock_user,username_available',
     format('authenticated can call security definer functions: %s', got);
 
   -- Every security definer function pins its search_path.

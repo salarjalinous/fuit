@@ -22,6 +22,7 @@ const base = (over: Partial<ScoreInput> = {}): ScoreInput => ({
   globalBest: null,
   shutterInSession: true,
   trustedTester: false,
+  fixAgeS: 1,
   ...over,
 });
 
@@ -154,4 +155,17 @@ Deno.test('new accounts and bursts lower behavior', () => {
   const r = scoreCapture(base({ accountAgeH: 2, capturesLast10Min: 25 }));
   assertEquals(r.parts.behavior, 0);
   assert(r.reasons.includes('new_account') && r.reasons.includes('burst'));
+});
+
+Deno.test('a stale or timeless GPS fix caps a capture at pending', () => {
+  for (const fixAgeS of [null, 121, 600, -11]) {
+    const r = scoreCapture(base({ fixAgeS }));
+    assertEquals(r.status, 'pending', `fixAgeS=${fixAgeS}`);
+    assert(r.reasons.includes('stale_fix'));
+  }
+  for (const fixAgeS of [0, 30, 120, -10]) {
+    const r = scoreCapture(base({ fixAgeS }));
+    assertEquals(r.status, 'verified', `fixAgeS=${fixAgeS}`);
+    assert(!r.reasons.includes('stale_fix'));
+  }
 });

@@ -14,6 +14,7 @@ import { useProfile } from '@/lib/auth/profile';
 import { prepareAttestKey } from '@/lib/capture/attest-native';
 import { CaptureError, startCaptureSession } from '@/lib/capture/client';
 import { flashFired } from '@/lib/capture/exif';
+import { FIX_MAX_AGE_MS, freshFix } from '@/lib/capture/fix';
 import { setPendingCapture } from '@/lib/capture/handoff';
 import { pushBounded, summarizeMotion } from '@/lib/capture/motion';
 import type { CaptureSignals } from '@/lib/capture/types';
@@ -64,7 +65,8 @@ export default function CameraScreen() {
     // iOS App Attest: register this device's key ahead of the shutter (no-op elsewhere or once registered).
     prepareAttestKey().catch(() => {});
     const subs: { remove(): void }[] = [];
-    Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 1 }, (l) => {
+    // Every update, even standing still, so a fresh fix is on hand at the shutter.
+    Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 0 }, (l) => {
       fix.current = l;
     }).then((s) => (alive ? subs.push(s) : s.remove()));
     Accelerometer.setUpdateInterval(50);
@@ -79,7 +81,9 @@ export default function CameraScreen() {
 
   async function shoot() {
     if (!camera.current || busy) return;
-    const position = fix.current ?? (await Location.getLastKnownPositionAsync());
+    // Only a fix from the last 30 s counts: iOS often hands the camera a cached fix from earlier first.
+    const position =
+      freshFix(fix.current) ?? freshFix(await Location.getLastKnownPositionAsync({ maxAge: FIX_MAX_AGE_MS }));
     if (!position) {
       setError('Still finding your location. Give it a moment outside or near a window.');
       return;
@@ -107,7 +111,7 @@ export default function CameraScreen() {
           lng: position.coords.longitude,
           accuracy_m: position.coords.accuracy ?? 1000,
           at: new Date(position.timestamp).toISOString(),
-          // Android reports mock providers; iOS relies on App Attest and server checks.
+          // Android: a mock location provider. iOS: CLLocation.sourceInformation.isSimulatedBySoftware.
           mocked: position.mocked ?? false,
         },
         motion: summarizeMotion(accel.current, gyro.current),

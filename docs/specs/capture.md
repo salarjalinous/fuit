@@ -31,7 +31,7 @@ Server side only (`supabase/functions/verify-capture/score.ts`, pure and unit te
 
 Thresholds: **0.80+ verified, 0.50 to 0.80 pending, under 0.50 rejected**. Constants live in one file and are tuned in the field test (Dec 31). Model: open CLIP ViT-B/32 (`laion2b_s34b_b79k`, 512 dims) behind an embedder HTTP interface (`POST /embed`); the model name is stored with every embedding and capture so a swap re-embeds the catalog. DINOv2 is a candidate for the field test because it is stronger at same-object retrieval.
 
-Caps (pending at best, whatever the score): no valid App Attest assertion unless the account is an allowlisted field tester (`TRUSTED_TESTER_IDS`), image similarity 0.97+ (likely the catalog image itself), indoor mode, offline queue. The assertion signs `nonce || sha256(stripped image) || sha256(raw signals)`, so a proxy cannot rewrite the fix.
+Caps (pending at best, whatever the score): no valid App Attest assertion unless the account is an allowlisted field tester (`TRUSTED_TESTER_IDS`), image similarity 0.97+ (likely the catalog image itself), indoor mode, offline queue, a stale GPS fix (`stale_fix`: `fix.at` missing, more than 120 s before the shutter, or more than 10 s after it; the app itself only uses fixes up to 30 s old). The assertion signs `nonce || sha256(stripped image) || sha256(raw signals)`, so a proxy cannot rewrite the fix.
 
 Hard fails (rejected regardless of score): shutter time outside the camera session, simulated location flag, session missing on a live capture or reused, image hash already seen, impossible travel (over 300 km/h since the last capture), more than 60 captures in an hour, App Attest assertion present but invalid, venue photo policy `prohibited` (reason `venue_no_photo`, check-in only).
 
@@ -113,7 +113,7 @@ Points (written inside `record_capture`, one transaction): first verified captur
 | Sensitive or needs_review work | Capture allowed where photography is permitted, zero points, context card instead of the points line |
 | In-copyright work | Capture allowed; photo private; no catalog image unless licensed |
 | Same photo uploaded twice | Hard fail `replayed_image` |
-| Offline | Queued, pending at best, dropped after 24 h; field note saved with it and discarded if rejected. At most 20 queued (oldest dropped first), sent oldest first by the signed-in owner only (`app/src/lib/capture/queue.ts`) |
+| Offline | Queued, pending at best, dropped after 24 h; field note saved with it and discarded if rejected. At most 20 queued (oldest dropped first), sent oldest first by the signed-in owner only (`app/src/lib/capture/queue.ts`). Stored in the app's cache folder, which device and cloud backups skip. Sign-out and account deletion clear it; sign-out warns first if captures are waiting |
 | Repeat capture | Recorded, no points, result says "Captured again" |
 | Embedder down | Capture stored as pending with reason `embedder_unavailable`, re-scored by a retry job |
 

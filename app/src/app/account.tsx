@@ -6,9 +6,9 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { analyticsOptedOut, setAnalyticsOptOut } from '@/lib/analytics';
-import { deleteAccount, useProfile } from '@/lib/auth/profile';
+import { deleteAccount, signOut, useProfile } from '@/lib/auth/profile';
+import { countQueued, sessionUserId } from '@/lib/capture/queue';
 import { getSupabase } from '@/lib/supabase';
-import { signOut } from '@/lib/auth/session';
 
 /** Account: sign out and in-app deletion (App Store 5.1.1(v)). Linked from Profile settings. */
 export default function AccountScreen() {
@@ -21,6 +21,19 @@ export default function AccountScreen() {
     setOptedOut(off);
     await setAnalyticsOptOut(off);
     if (profile) await getSupabase()?.from('profiles').update({ analytics_opt_out: off }).eq('id', profile.id);
+  }
+
+  async function confirmSignOut() {
+    const leave = () => signOut().then(() => router.dismissAll());
+    const uid = profile?.id ?? (await sessionUserId());
+    const waiting = uid ? await countQueued(uid) : 0;
+    if (waiting === 0) return leave();
+    const what = waiting === 1 ? '1 capture is' : `${waiting} captures are`;
+    const it = waiting === 1 ? 'it' : 'them';
+    Alert.alert('Sign out?', `${what} still waiting to upload. Signing out deletes ${it} from this phone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: leave },
+    ]);
   }
 
   function confirmDelete() {
@@ -53,7 +66,8 @@ export default function AccountScreen() {
       <ThemedText type="subtitle">{profile?.username ?? 'Account'}</ThemedText>
       <Pressable
         accessibilityRole="button"
-        onPress={() => signOut().then(() => router.dismissAll())}
+        onPress={confirmSignOut}
+        testID="account-sign-out"
         style={styles.row}>
         <ThemedText>Sign out</ThemedText>
       </Pressable>
