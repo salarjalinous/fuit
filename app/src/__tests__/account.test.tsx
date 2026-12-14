@@ -19,6 +19,8 @@ jest.mock('@/lib/auth/profile', () => ({
   signOut: jest.fn(async () => undefined),
   deleteAccount: jest.fn(),
 }));
+const mockMod = { is: false };
+jest.mock('@/lib/moderation/api', () => ({ isModerator: jest.fn(async () => mockMod.is) }));
 const mockQueue = { count: 0 };
 jest.mock('@/lib/capture/queue', () => ({
   countQueued: jest.fn(async () => mockQueue.count),
@@ -28,6 +30,16 @@ jest.mock('@/lib/capture/queue', () => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockQueue.count = 0;
+  mockMod.is = false;
+});
+
+it('shows Moderation only to moderators', async () => {
+  await render(<AccountScreen />);
+  await waitFor(() => expect(screen.getByTestId('account-sign-out')).toBeTruthy());
+  expect(screen.queryByTestId('account-moderation')).toBeNull();
+  mockMod.is = true;
+  await render(<AccountScreen />);
+  await waitFor(() => expect(screen.getByTestId('account-moderation')).toBeTruthy());
 });
 
 it('signs out straight away when nothing is waiting to upload', async () => {

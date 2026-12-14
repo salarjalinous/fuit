@@ -22,8 +22,8 @@ begin
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
       and has_function_privilege('authenticated', p.oid, 'execute');
-  assert got = 'accept_terms,block_user,end_follow,find_user,friends_activity,my_connections,'
-    'report_content,report_user,request_follow,respond_follow,set_age_band,shared_exhibit,'
+  assert got = 'accept_terms,block_user,end_follow,find_user,friends_activity,is_moderator,mod_act,mod_reports,'
+    'my_connections,report_content,report_user,request_follow,respond_follow,set_age_band,shared_exhibit,'
     'unblock_user,username_available',
     format('authenticated can call security definer functions: %s', got);
 
@@ -36,7 +36,8 @@ begin
 
   -- Service-only tables: no client privilege of any kind, on the table or any column.
   foreach t in array array['capture_location', 'capture_sessions', 'device_attest_keys', 'work_embeddings',
-                           'provenance_events', 'review_queue'] loop
+                           'provenance_events', 'review_queue', 'moderators', 'moderation_removals',
+                           'content_reports', 'moderation_actions'] loop
     assert not has_table_privilege('anon', format('public.%I', t), 'select, insert, update, delete, truncate, references, trigger')
       and not has_table_privilege('authenticated', format('public.%I', t), 'select, insert, update, delete, truncate, references, trigger')
       and not has_any_column_privilege('anon', format('public.%I', t), 'select, insert, update, references')

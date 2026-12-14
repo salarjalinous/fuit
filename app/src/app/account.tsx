@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -8,6 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { analyticsOptedOut, setAnalyticsOptOut } from '@/lib/analytics';
 import { deleteAccount, signOut, useProfile } from '@/lib/auth/profile';
 import { countQueued, sessionUserId } from '@/lib/capture/queue';
+import { isModerator } from '@/lib/moderation/api';
 import { getSupabase } from '@/lib/supabase';
 
 /** Account: sign out and in-app deletion (App Store 5.1.1(v)). Linked from Profile settings. */
@@ -16,6 +17,10 @@ export default function AccountScreen() {
   const { profile } = useProfile();
   const [busy, setBusy] = useState(false);
   const [optedOut, setOptedOut] = useState(analyticsOptedOut);
+  const [moderator, setModerator] = useState(false);
+  useEffect(() => {
+    if (profile) isModerator().then(setModerator);
+  }, [profile]);
 
   async function toggleAnalytics(off: boolean) {
     setOptedOut(off);
@@ -110,6 +115,18 @@ export default function AccountScreen() {
           hello@fuit.app. We answer safety reports within a day.
         </ThemedText>
       </Pressable>
+      {moderator ? (
+        <Pressable
+          accessibilityRole="button"
+          testID="account-moderation"
+          onPress={() => router.push('/moderation')}
+          style={styles.row}>
+          <ThemedText>Moderation</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Reports waiting for review
+          </ThemedText>
+        </Pressable>
+      ) : null}
       <Pressable accessibilityRole="button" disabled={busy} onPress={confirmDelete} style={styles.row}>
         <ThemedText style={{ color: theme.accent }}>{busy ? 'Deleting' : 'Delete account'}</ThemedText>
       </Pressable>

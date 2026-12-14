@@ -100,6 +100,16 @@ export default function SocialScreen() {
 }
 
 function GateNotice({ gate }: { gate: Exclude<SocialGate, 'ready'> }) {
+  if (gate === 'suspended') {
+    return (
+      <View style={styles.signedOut} testID="social-suspended">
+        <ThemedText type="default">
+          Social and shared exhibit links are paused on your account after a report. Capturing, your logbook and private
+          exhibits still work. To ask for a review, email hello@fuit.app.
+        </ThemedText>
+      </View>
+    );
+  }
   if (gate === 'under_18') {
     return (
       <View style={styles.signedOut} testID="social-under-18">

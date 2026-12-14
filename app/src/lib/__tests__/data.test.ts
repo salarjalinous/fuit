@@ -197,6 +197,8 @@ describe('social client', () => {
     expect(socialGate({ ...base, age_band: 'under_13' })).toBe('under_18');
     expect(socialGate({ ...base, terms_accepted_at: null })).toBe('needs_terms');
     expect(socialGate(base)).toBe('ready');
+    expect(socialGate({ ...base, suspended_at: '2026-12-14T00:00:00Z' })).toBe('suspended');
+    expect(socialGate({ ...base, suspended_at: null })).toBe('ready');
   });
 
   it('activity carries a day, never a time, and no unlicensed image', () => {

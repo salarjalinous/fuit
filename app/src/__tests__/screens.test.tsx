@@ -196,6 +196,14 @@ it('Social is closed to under-18s with an explainer and no feed', async () => {
   expect(screen.queryByTestId('social-feed')).toBeNull();
 });
 
+it('Social tells a suspended account what still works and how to ask for review', async () => {
+  social.gate = 'suspended';
+  await open('/social');
+  expect(screen.getByTestId('social-suspended')).toHaveTextContent(/paused on your account/);
+  expect(screen.getByTestId('social-suspended')).toHaveTextContent(/hello@fuit.app/);
+  expect(screen.queryByTestId('social-feed')).toBeNull();
+});
+
 it('Social asks for age, then terms, before anything else', async () => {
   social.gate = 'needs_age';
   await open('/social');
