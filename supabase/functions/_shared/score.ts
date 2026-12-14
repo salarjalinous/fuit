@@ -11,6 +11,21 @@ export const MAX_SPEED_KMH = 300;
 export const MAX_PER_HOUR = 60;
 export const BURST_PER_10_MIN = 20;
 export const MAX_UPLOAD_DELAY_S = 120;
+/** A real photo almost never matches the catalog image this closely: likely the reference itself. */
+export const NEAR_REFERENCE_SIMILARITY = 0.97;
+
+export const HARD_FAILS = new Set([
+  'mock_location',
+  'session_missing',
+  'session_used',
+  'session_expired',
+  'shutter_out_of_session',
+  'replayed_image',
+  'attest_invalid',
+  'rate_limited',
+  'impossible_travel',
+  'venue_no_photo',
+]);
 
 export type Status = 'verified' | 'pending' | 'rejected';
 export type SessionState = 'ok' | 'missing' | 'expired' | 'used' | 'offline';
@@ -44,6 +59,10 @@ export interface ScoreInput {
   speedKmhSinceLast: number | null;
   venueProhibited: boolean;
   globalBest: { workId: string; similarity: number; inGeofence: boolean } | null;
+  /** Shutter time falls inside the camera session (checked by the caller). */
+  shutterInSession: boolean;
+  /** Allowlisted field tester (TRUSTED_TESTER_IDS) while App Attest is not yet verified. */
+  trustedTester: boolean;
 }
 
 export interface ScoreResult {
@@ -94,6 +113,7 @@ function hardFail(input: ScoreInput): string | null {
   if (input.session === 'missing' || input.session === 'used' || input.session === 'expired') {
     return `session_${input.session}`;
   }
+  if (input.session === 'ok' && !input.shutterInSession) return 'shutter_out_of_session';
   if (input.imageSeen) return 'replayed_image';
   if (input.attest === 'invalid') return 'attest_invalid';
   if (input.capturesLastHour >= MAX_PER_HOUR) return 'rate_limited';
@@ -152,8 +172,17 @@ export function scoreCapture(input: ScoreInput): ScoreResult {
   if (input.capturesLast10Min >= BURST_PER_10_MIN) reasons.push('burst');
 
   let status: Status = score >= THRESHOLDS.verified ? 'verified' : score >= THRESHOLDS.pending ? 'pending' : 'rejected';
-  // A capture without a live camera session can never be better than pending.
-  if (status === 'verified' && input.session !== 'ok') status = 'pending';
+  // Caps: each of these can be at most pending, whatever the score.
+  const cap = (reason: string) => {
+    if (status === 'verified') status = 'pending';
+    if (!reasons.includes(reason)) reasons.push(reason);
+  };
+  if (input.session !== 'ok') cap('offline_queue');
+  // Without a valid device attestation every signal is client-asserted.
+  if (input.attest !== 'valid' && !input.trustedTester) cap('unattested');
+  if ((best.similarity as number) >= NEAR_REFERENCE_SIMILARITY) cap('near_reference');
+  // Weak GPS means the geofence proves little.
+  if (indoor) cap('indoor_mode');
   return { status, score, workId: best.workId, reasons, parts };
 }
 

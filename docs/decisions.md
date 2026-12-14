@@ -2,14 +2,20 @@
 
 Format: decision, alternatives, why, reversibility. Newest first. "Proposed" entries need founder sign-off.
 
+## 2026-12-14 Sign in with Apple first, sessions in encrypted device storage, profiles with username
+- **Decision:** Native Sign in with Apple through `expo-apple-authentication`, exchanged with `signInWithIdToken` (hashed nonce, no name or email scopes). Google follows (decided 2026-12-13: Apple and Google only). Sessions persist with the Supabase-recommended `LargeSecureStore` (AES key in Keychain, ciphertext in AsyncStorage). `profiles` row created by trigger on sign-up; the user picks a username (3 to 20 of a-z, 0-9, underscore, reserved names blocked) that signs every stamp. `delete-account` Edge Function removes photos then the auth user; rows cascade, provenance evidence keeps no user link.
+- **Alternatives:** Requesting name and email from Apple (not needed); plain AsyncStorage (tokens unencrypted); username generated automatically.
+- **Why:** Least personal data, App Store 4.8 and 5.1.1(v) covered, and the username is the only identity Fuit shows.
+- **Reversibility:** Medium. Providers can be added; usernames become part of users' records.
+
 ## 2026-12-13 Capture schema and The Line run server side, in Postgres plus one Edge Function
 - **Decision:** Captures, precise location, points ledger, provenance events, review queue, field notes, camera sessions, App Attest keys, and reference embeddings (pgvector, 512 dims, HNSW) as specified in `docs/specs/capture.md`. Every write goes through `record_capture`, callable only by the service role from the `verify-capture` Edge Function. Precise location sits in `capture_location` with no client grants and is purged daily 30 days after capture (pg_cron). Candidate and global matching filter to on-view and outdoor works at venues that have not opted out. Camera sessions (one-time nonce, 5 minutes) prove an in-app capture; offline captures cannot be better than pending.
 - **Alternatives:** Client-side matching (untrustworthy); a separate vector database (another vendor); scoring inside SQL (harder to test and tune).
 - **Why:** Matches the approved data model and retention decision, keeps every art-side and location rule in the database where tests can hold it, and keeps scoring in one pure, unit-tested TypeScript module.
 - **Reversibility:** Medium. Tables are additive; thresholds and weights are constants.
 
-## 2026-12-13 Embedding model runs on CPU, host pending founder choice
-- **Decision (proposed):** Open CLIP ViT-B/32 (`laion2b_s34b_b79k`) behind a small `POST /embed` HTTP service, on CPU. Catalog embeddings are computed in GitHub Actions. Recommended host: Modal, scaling to zero during testing. Asked Salar 2026-12-13.
+## 2026-12-14 Embedding model runs on Modal CPU (decided by Salar)
+- **Decision:** Open CLIP ViT-B/32 (`laion2b_s34b_b79k`) behind a small `POST /embed` HTTP service on Modal CPU, scaling to zero during testing; one warm container is optional at launch (about $45/month). Chosen by Salar 2026-12-14. Catalog embeddings are computed in GitHub Actions. `Deploy embedder (Modal)` deploys and sets the Supabase function secrets.
 - **Alternatives:** GPU endpoint (the original plan); Google Cloud Run CPU; Supabase Edge Function running ONNX (memory and CPU limits too tight).
 - **Why:** One photo embeds in well under a second on CPU, so a GPU adds cost without speed that matters at launch volume. The interface keeps the host and model swappable; the model name is stored with every embedding.
 - **Reversibility:** Easy. Swap the URL; changing the model means re-embedding about 2,000 images.

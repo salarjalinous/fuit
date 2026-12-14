@@ -7,6 +7,10 @@ const url = Deno.env.get('SUPABASE_URL')!;
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const embedderUrl = Deno.env.get('EMBEDDER_URL');
 const embedderToken = Deno.env.get('EMBEDDER_TOKEN');
+// Comma-separated auth user ids allowed to reach "verified" before App Attest verification ships (task C6).
+const trustedTesters = new Set(
+  (Deno.env.get('TRUSTED_TESTER_IDS') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+);
 const admin = createClient(url, serviceKey, { auth: { persistSession: false } });
 
 Deno.serve((req) =>
@@ -38,6 +42,10 @@ Deno.serve((req) =>
       const { error } = await admin.storage.from('captures').upload(path, jpeg, { contentType: 'image/jpeg' });
       if (error) throw new Error(`upload: ${error.message}`);
     },
+    async removePhoto(path) {
+      await admin.storage.from('captures').remove([path]);
+    },
+    isTrustedTester: (id) => trustedTesters.has(id),
     // App Attest verification lands in task C6; until then every device scores as unavailable.
     verifyAttest: () => Promise.resolve('unavailable'),
     async workSummary(id) {

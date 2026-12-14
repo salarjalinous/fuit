@@ -57,8 +57,16 @@ The preview build runs on its own. For day-to-day development use `--profile dev
 - Sign in with Apple and Google OAuth clients (auth task).
 - Billing alerts on Supabase, Mapbox, PostHog, Expo.
 
-## Capture backend (Edge Functions and embedder)
+## Capture backend (Edge Functions, embedder, sign-in)
 
-1. Repository secrets for `Deploy Edge Functions`: `SUPABASE_ACCESS_TOKEN` (create at https://supabase.com/dashboard/account/tokens) and `SUPABASE_PROJECT_REF` (the id in your project URL).
-2. Edge Function secrets, set once in Supabase > Edge Functions > Secrets: `EMBEDDER_URL` and `EMBEDDER_TOKEN` (any random string of 32+ characters, the same value the embedder host uses).
-3. Embedder host: see `services/embedder/README.md`. Until it is deployed, captures are recorded as pending with reason `embedder_unavailable`.
+GitHub repository secrets live at https://github.com/salarjalinous/fuit/settings/secrets/actions.
+
+1. Modal: sign up at https://modal.com/signup (GitHub login works). Create a token at https://modal.com/settings/tokens and add it as secrets `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET`.
+2. Add secret `EMBEDDER_TOKEN`: any random string of 32+ characters (for example from `openssl rand -hex 24`). Nobody needs to remember it.
+3. Supabase: create an access token at https://supabase.com/dashboard/account/tokens and add it as `SUPABASE_ACCESS_TOKEN`. Add `SUPABASE_PROJECT_REF` (the id in your project URL, `supabase.com/dashboard/project/<ref>`).
+4. Sign in with Apple: Supabase > Authentication > Sign In / Providers > Apple. Turn it on and put `app.fuit.mobile` in Client IDs. Leave the secret key empty (native iOS sign-in only needs the bundle id). EAS adds the Sign in with Apple capability to the App ID on the next build.
+5. Run the workflows in this order from the Actions tab: `Deploy database` (Apply checked), `Deploy Edge Functions`, `Deploy embedder (Modal)`, then `Embed catalog`.
+
+Field testers: until App Attest verification ships, captures can only reach verified for accounts listed in the Edge Function secret `TRUSTED_TESTER_IDS` (comma-separated auth user ids). Everyone else lands in pending.
+
+Until the embedder is deployed, captures are recorded as pending with reason `embedder_unavailable`.

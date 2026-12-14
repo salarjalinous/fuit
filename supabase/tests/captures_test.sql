@@ -55,6 +55,11 @@ begin
                         '30000000-0000-0000-0000-000000000005')
   ), 'indoor candidates leaked a non-public work';
 
+  -- Poor accuracy widens the geofence by at most 100 m: 1 km from the Met with a
+  -- 1 km accuracy finds nothing.
+  assert not exists (select 1 from public.capture_candidates(40.7880, -73.9632, 1000)),
+    'poor accuracy turned the geofence into a city block search';
+
   -- Outdoor works use a 60 m radius: 150 m away with a 10 m fix is outside.
   assert not exists (select 1 from public.capture_candidates(40.7070, -74.0134, 10)),
     'outdoor geofence too wide';
@@ -84,12 +89,14 @@ declare s record;
 begin
   select * into s from public.start_capture_session('10000000-0000-0000-0000-000000000001');
   assert length(s.nonce) = 64, 'nonce should be 32 random bytes in hex';
-  assert public.consume_capture_session(s.session_id, '10000000-0000-0000-0000-000000000002') = 'missing',
+  assert (select state from public.consume_capture_session(s.session_id, '10000000-0000-0000-0000-000000000002')) = 'missing',
     'another user consumed a session';
-  assert public.consume_capture_session(s.session_id, '10000000-0000-0000-0000-000000000001') = 'ok', 'first use';
-  assert public.consume_capture_session(s.session_id, '10000000-0000-0000-0000-000000000001') = 'used', 'reuse';
+  assert (select state from public.consume_capture_session(s.session_id, '10000000-0000-0000-0000-000000000001')) = 'ok', 'first use';
+  assert (select state from public.consume_capture_session(s.session_id, '10000000-0000-0000-0000-000000000001')) = 'used', 'reuse';
+  assert (select opened_at from public.consume_capture_session(s.session_id, '10000000-0000-0000-0000-000000000001')) is not null,
+    'session open time missing';
   update public.capture_sessions set used_at = null, expires_at = now() - interval '1 second' where id = s.session_id;
-  assert public.consume_capture_session(s.session_id, '10000000-0000-0000-0000-000000000001') = 'expired', 'expiry';
+  assert (select state from public.consume_capture_session(s.session_id, '10000000-0000-0000-0000-000000000001')) = 'expired', 'expiry';
 end $$;
 
 -- Points --------------------------------------------------------------------
@@ -156,6 +163,22 @@ begin
   assert b.captures_last_hour = 9, format('last hour %s', b.captures_last_hour);
   assert b.image_seen, 'image_seen false for a known hash';
   assert abs(b.last_lat - 40.7794) < 1e-6, 'last capture point missing';
+end $$;
+
+-- The hourly cap is enforced inside record_capture too (parallel uploads).
+do $$
+declare st public.capture_status; cid uuid;
+begin
+  insert into auth.users (id) values ('10000000-0000-0000-0000-000000000003');
+  for i in 1..60 loop
+    perform public.record_capture('10000000-0000-0000-0000-000000000003', null, null, null, now(), 'rejected', 0,
+      '{}', '{}', md5('cap' || i), 'm', false, null, null, null, null);
+  end loop;
+  select r.capture_id, r.status into cid, st from public.record_capture('10000000-0000-0000-0000-000000000003',
+    '30000000-0000-0000-0000-000000000002', null, null, now(), 'verified', 0.95, '{}', '{}', md5('cap61'), 'm',
+    false, 40.7794, -73.9632, 10, null) r;
+  assert (select status from public.captures where id = cid) = 'rejected', 'stored status not rejected';
+  assert st = 'rejected', format('61st capture in an hour was %s', st);
 end $$;
 
 -- Retention: purge removes only expired precise points; the capture keeps its venue.

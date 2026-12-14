@@ -94,5 +94,5 @@ jobs:
           deno-version: v2.x
       - run: deno fmt --check
       - run: deno lint
-      - run: deno check verify-capture/index.ts capture-session/index.ts
+      - run: deno check */index.ts
       - run: deno test

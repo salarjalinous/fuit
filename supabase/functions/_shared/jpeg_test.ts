@@ -37,3 +37,8 @@ Deno.test('rejects non-jpeg and broken segments', () => {
   assertThrows(() => stripJpegMetadata(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0])));
   assertThrows(() => stripJpegMetadata(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff, 0])));
 });
+
+Deno.test('drops data appended after the end-of-image marker', () => {
+  const withTail = new Uint8Array([...fixtureJpeg(), 0x50, 0x4b, 0x03, 0x04]);
+  assertEquals(Array.from(stripJpegMetadata(withTail).slice(-2)), [0xff, 0xd9]);
+});
